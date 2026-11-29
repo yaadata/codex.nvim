@@ -1,4 +1,5 @@
 local config_mod = require("codex.config")
+local NATIVE_DEFAULTS = config_mod.defaults.terminal.provider_opts.native
 local M = {}
 
 ---Build a job command without shell parsing or loss of argv boundaries.
@@ -95,14 +96,9 @@ function M.set_codex_terminal_marker(bufnr, provider_name, full_cmd, cwd, profil
   })
 end
 
-local split_types = {
-  left = "vsplit",
-  right = "vsplit",
-  above = "hsplit",
-  below = "hsplit",
-  top = "hsplit",
-  bottom = "hsplit",
-  float = "float",
+local win_split_aliases = {
+  above = "top",
+  below = "bottom",
 }
 
 function M.window_split_type(winid)
@@ -118,7 +114,7 @@ function M.window_split_type(winid)
   if vim.fn.winlayout(tabnr)[1] == "leaf" then
     return nil -- A lone normal window has no split even when `win.split` is set.
   end
-  return split_types[win.split]
+  return win_split_aliases[win.split] or win.split
 end
 
 ---Compute a window size from a percentage of the editor dimension.
@@ -149,10 +145,18 @@ end
 local function configured_split_type(config, provider_name)
   local opts = config and config.terminal and config.terminal.provider_opts or {}
   if provider_name == "native" then
-    return (opts.native or {}).window or "vsplit"
+    local native = opts.native or {}
+    local window = native.window or NATIVE_DEFAULTS.window
+    if window == "vsplit" then
+      return (native.vsplit or {}).side or NATIVE_DEFAULTS.vsplit.side
+    end
+    if window == "hsplit" then
+      return (native.hsplit or {}).side or NATIVE_DEFAULTS.hsplit.side
+    end
+    return window
   end
   local win = (opts.snacks or {}).win or {}
-  return split_types[win.position]
+  return win.position ~= "current" and win.position or nil
 end
 
 function M.is_live_job(jobid)
@@ -167,7 +171,7 @@ end
 ---@class codex.RestoreCandidate
 ---@field cmd? string|string[]
 ---@field cwd? string
----@field split? 'vsplit'|'hsplit'|'float'
+---@field split? 'left'|'right'|'top'|'bottom'|'float'
 
 ---Return whether a terminal buffer belongs to the selected profile and provider.
 ---@param marker any

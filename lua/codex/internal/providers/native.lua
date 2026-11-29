@@ -1,6 +1,7 @@
 local log = require("codex.logger")
 local keymaps = require("codex.internal.nvim.keymaps")
 local terminal_utils = require("codex.internal.providers.terminal_utils")
+local NATIVE_DEFAULTS = require("codex.internal.config.defaults").terminal.provider_opts.native
 
 local M = {}
 
@@ -81,11 +82,11 @@ end
 ---@param profile_name? string
 ---@return integer winid
 local function open_window_for_buf(native_opts, bufnr, profile_name)
-  local window = native_opts.window or "vsplit"
+  local window = native_opts.window or NATIVE_DEFAULTS.window
 
   if window == "vsplit" then
     local vsplit = native_opts.vsplit or {}
-    local winid = open_vsplit(vsplit.side or "right")
+    local winid = open_vsplit(vsplit.side or NATIVE_DEFAULTS.vsplit.side)
     vim.api.nvim_win_set_buf(winid, bufnr)
     terminal_utils.maintain_split_size(winid, bufnr, "vertical", vsplit.size_pct or 40)
     return winid
@@ -93,7 +94,7 @@ local function open_window_for_buf(native_opts, bufnr, profile_name)
 
   if window == "hsplit" then
     local hsplit = native_opts.hsplit or {}
-    local winid = open_hsplit(hsplit.side or "bottom")
+    local winid = open_hsplit(hsplit.side or NATIVE_DEFAULTS.hsplit.side)
     vim.api.nvim_win_set_buf(winid, bufnr)
     terminal_utils.maintain_split_size(winid, bufnr, "horizontal", hsplit.size_pct or 30)
     return winid

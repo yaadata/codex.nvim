@@ -1212,6 +1212,18 @@ describe("codex.internal.providers.native", function()
       -- ========= [A]ct & [A]ssert =========
       assert.same({}, provider.discover_restorable(cfg))
 
+      win_config.split = "left"
+      assert.same({}, provider.discover_restorable(cfg))
+
+      cfg.terminal.provider_opts.native.vsplit.side = "left"
+      assert.equal(21, provider.discover_restorable(cfg)[1].bufnr)
+      cfg.terminal.provider_opts.native.vsplit.side = "right"
+
+      cfg.terminal.provider_opts.native.window = "hsplit"
+      win_config.split = "above"
+      assert.same({}, provider.discover_restorable(cfg))
+      cfg.terminal.provider_opts.native.window = "vsplit"
+
       win_config.split = "right"
       local restored = provider.discover_restorable(cfg)[1]
       assert.equal(21, restored.bufnr)

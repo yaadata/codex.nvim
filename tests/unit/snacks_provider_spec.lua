@@ -1312,4 +1312,54 @@ describe("codex.internal.providers.snacks", function()
       assert.equal(42, default_restored[1].bufnr)
     end)
   end)
+
+  it("distinguishes left/right and top/bottom splits for unmarked restored terminals", function()
+    with_stubbed_vim_api(function(_, _, _, state)
+      -- ========= [A]rrange =========
+      state.buf_valid[42] = true
+      state.buf_channels[42] = 55
+      state.buf_names[42] = "term:///tmp/project//123:codex"
+      state.win_valid[9] = true
+      state.win_buf[9] = 42
+      package.loaded["snacks"] = {
+        terminal = {},
+        win = function(opts)
+          return { buf = opts.buf }
+        end,
+      }
+      local win_config = { relative = "", split = "left" }
+      stub(vim.api, "nvim_win_get_config", function()
+        return win_config
+      end)
+      stub(vim.api, "nvim_win_get_tabpage", function()
+        return 1
+      end)
+      stub(vim.api, "nvim_tabpage_get_number", function()
+        return 1
+      end)
+      stub(vim.fn, "winlayout", function()
+        return { "row", {} }
+      end)
+      local provider = require("codex.internal.providers.snacks")
+
+      local left_cfg = {
+        profile_identifier = "left_agent",
+        launch = { cmd = "codex" },
+        terminal = { provider_opts = { snacks = { win = { position = "left" } } } },
+      }
+      local right_cfg = {
+        profile_identifier = "right_agent",
+        launch = { cmd = "codex" },
+        terminal = { provider_opts = { snacks = { win = { position = "right" } } } },
+      }
+
+      -- ========= [A]ct & [A]ssert =========
+      assert.equal(42, provider.discover_restorable(left_cfg)[1].bufnr)
+      assert.same({}, provider.discover_restorable(right_cfg))
+
+      win_config.split = "right"
+      assert.same({}, provider.discover_restorable(left_cfg))
+      assert.equal(42, provider.discover_restorable(right_cfg)[1].bufnr)
+    end)
+  end)
 end)

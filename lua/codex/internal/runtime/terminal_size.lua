@@ -48,10 +48,10 @@ function M.resize(deps, profile)
   local native = ((profile.terminal or {}).provider_opts or {}).native or {}
   local kind = terminal_utils.window_split_type(winid)
 
-  if kind == "vsplit" then
+  if kind == "left" or kind == "right" then
     local pct = (native.vsplit or {}).size_pct or 40
     attempt(deps, api.nvim_win_set_width, winid, terminal_utils.pct_size(vim.o.columns, pct))
-  elseif kind == "hsplit" then
+  elseif kind == "top" or kind == "bottom" then
     local pct = (native.hsplit or {}).size_pct or 30
     attempt(deps, api.nvim_win_set_height, winid, terminal_utils.pct_size(vim.o.lines, pct))
   elseif kind == "float" and marker.provider == "native" then
