@@ -25,7 +25,7 @@ function M.maintain_split_size(winid, bufnr, direction, size_pct)
   local get_size = vertical and api.nvim_win_get_width or api.nvim_win_get_height
   local set_size = vertical and api.nvim_win_set_width or api.nvim_win_set_height
   local group = api.nvim_create_augroup("codex_split_" .. winid, { clear = true })
-  local function resize()
+  local function restore()
     if not api.nvim_win_is_valid(winid) or api.nvim_win_get_buf(winid) ~= bufnr then
       return
     end
@@ -36,8 +36,8 @@ function M.maintain_split_size(winid, bufnr, direction, size_pct)
     end
   end
   api.nvim_set_option_value(vertical and "winfixwidth" or "winfixheight", true, { win = winid })
-  resize()
-  api.nvim_create_autocmd("VimResized", { group = group, callback = resize })
+  restore()
+  api.nvim_create_autocmd("VimResized", { group = group, callback = restore })
   api.nvim_create_autocmd("WinClosed", {
     group = group,
     pattern = tostring(winid),

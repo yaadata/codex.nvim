@@ -185,7 +185,7 @@ describe("codex.session.is_visible", function()
   end)
 end)
 
-describe("codex.session.resize", function()
+describe("codex.session.restore", function()
   local codex
 
   before_each(function()
@@ -229,7 +229,7 @@ describe("codex.session.resize", function()
     assert.are_not.equal(expected_size(vim.o.columns, 25), 12)
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     assert.equal(expected_size(vim.o.columns, 25), vim.api.nvim_win_get_width(winid))
@@ -240,7 +240,7 @@ describe("codex.session.resize", function()
     local winid = show_in_hsplit(make_terminal_buffer(), 3)
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     assert.equal(expected_size(vim.o.lines, 35), vim.api.nvim_win_get_height(winid))
@@ -251,7 +251,7 @@ describe("codex.session.resize", function()
     local winid = show_in_vsplit(make_terminal_buffer(), 12)
 
     -- ========= [A]ct     =========
-    codex.session.resize(make_profile({
+    codex.session.restore(make_profile({
       terminal = { provider_opts = { native = { vsplit = { size_pct = 45 } } } },
     }))
 
@@ -271,7 +271,7 @@ describe("codex.session.resize", function()
     })
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     local config = vim.api.nvim_win_get_config(winid)
@@ -298,7 +298,7 @@ describe("codex.session.resize", function()
     })
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     local config = vim.api.nvim_win_get_config(winid)
@@ -316,7 +316,7 @@ describe("codex.session.resize", function()
     )
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     local config = vim.api.nvim_win_get_config(winid)
@@ -324,7 +324,7 @@ describe("codex.session.resize", function()
     assert.equal(5, config.height)
   end)
 
-  it("still resizes a terminal shown only in another tabpage", function()
+  it("still restores a terminal shown only in another tabpage", function()
     -- ========= [A]rrange =========
     local bufnr = make_terminal_buffer()
     vim.cmd("tabnew")
@@ -332,7 +332,7 @@ describe("codex.session.resize", function()
     vim.cmd("tabprevious")
 
     -- ========= [A]ct     =========
-    codex.session.resize(make_profile())
+    codex.session.restore(make_profile())
 
     -- ========= [A]ssert  =========
     assert.equal(expected_size(vim.o.columns, 25), vim.api.nvim_win_get_width(winid))
@@ -341,12 +341,12 @@ describe("codex.session.resize", function()
   it("does nothing when the profile terminal is not visible", function()
     -- ========= [A]rrange =========
     make_terminal_buffer() -- created but never shown in a window
-    vim.cmd("vsplit") -- a second window so a bogus resize would be visible
+    vim.cmd("vsplit") -- a second window so a bogus restore would be visible
     local winid = vim.api.nvim_get_current_win()
     vim.api.nvim_win_set_width(winid, 17)
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     assert.equal(17, vim.api.nvim_win_get_width(winid))
@@ -358,7 +358,7 @@ describe("codex.session.resize", function()
     local winid = show_in_vsplit(bufnr, 12)
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     assert.equal(12, vim.api.nvim_win_get_width(winid))
@@ -369,7 +369,7 @@ describe("codex.session.resize", function()
     local winid = show_in_vsplit(make_terminal_buffer({ provider = "native" }), 12)
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     assert.equal(expected_size(vim.o.columns, 25), vim.api.nvim_win_get_width(winid))
@@ -383,7 +383,7 @@ describe("codex.session.resize", function()
     codex = require("codex")
 
     -- ========= [A]ct     =========
-    codex.session.resize()
+    codex.session.restore()
 
     -- ========= [A]ssert  =========
     assert.equal(12, vim.api.nvim_win_get_width(winid))

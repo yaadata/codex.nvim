@@ -480,7 +480,7 @@ session.is_visible({profile})                     *codex.session.is_visible*
       end
 <
 
-session.resize({profile})                             *codex.session.resize*
+session.restore({profile})                         *codex.session.restore*
     Restore the visible agent terminal to the size configured for the
     selected profile under `terminal.provider_opts`: `vsplit.size_pct` or
     `hsplit.size_pct` for splits, `float.width_pct` / `float.height_pct` for
@@ -489,7 +489,7 @@ session.resize({profile})                             *codex.session.resize*
     `profile`
       Optional |codex.ProfileConfig|. Defaults to the active profile.
 
-    Splits are resized for every provider. Floats are only resized for the
+    Splits are restored for every provider. Floats are only restored for the
     `native` provider; providers that own their float geometry (for example
     `snacks`) keep theirs.
 
@@ -502,7 +502,7 @@ session.resize({profile})                             *codex.session.resize*
 
     Example: >lua
 
-      require("codex").session.resize()
+      require("codex").session.restore()
 <
 
 Session restoration                              *codex-nvim-session-restore*

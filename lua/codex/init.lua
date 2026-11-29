@@ -7,7 +7,7 @@ local send_dispatch_mod = require("codex.internal.runtime.send_dispatch")
 local agent_skill_mod = require("codex.internal.context.agent_skill")
 local wrapper_command_mod = require("codex.internal.context.wrapper_command")
 local prompt_ops = require("codex.internal.context.prompt_ops")
-local terminal_size = require("codex.internal.runtime.terminal_size")
+local terminal_restore = require("codex.internal.runtime.terminal_restore")
 local hooks = require("codex.hooks")
 local Profile = require("codex.internal.state.profile")
 local config_mod = require("codex.config")
@@ -643,7 +643,7 @@ session = {
   ---@return boolean
   is_visible = function(profile)
     local active = resolve_profile(profile)
-    return active ~= nil and terminal_size.is_visible(active)
+    return active ~= nil and terminal_restore.is_visible(active)
   end,
 
   ---Restores the visible agent terminal to its configured size.
@@ -651,10 +651,10 @@ session = {
   ---only for the `native` provider, which re-centers on `native.float`.
   ---@param profile? codex.ProfileConfig Defaults to the active profile.
   ---@return nil
-  resize = function(profile)
+  restore = function(profile)
     local active = resolve_profile(profile)
     if active then
-      terminal_size.resize(get_deps(), active)
+      terminal_restore.restore(get_deps(), active)
     end
   end,
 }

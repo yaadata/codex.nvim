@@ -225,7 +225,7 @@
 ---@field is_running fun(): boolean
 ---@field is_focused fun(): boolean
 ---@field is_visible fun(profile?: codex.ProfileConfig): boolean
----@field resize fun(profile?: codex.ProfileConfig)
+---@field restore fun(profile?: codex.ProfileConfig)
 
 ---@class codex.Profiles
 ---@field get_active fun(): codex.ProfileConfig?

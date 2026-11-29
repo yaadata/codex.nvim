@@ -10,7 +10,7 @@ local M = {}
 local function attempt(deps, setter, ...)
   local ok, err = pcall(setter, ...)
   if not ok then
-    deps.logger.debug("resize failed: %s", err)
+    deps.logger.debug("restore failed: %s", err)
   end
 end
 
@@ -38,7 +38,7 @@ end
 ---@param deps table
 ---@param profile codex.ProfileConfig
 ---@return nil
-function M.resize(deps, profile)
+function M.restore(deps, profile)
   local winid, marker = locate(profile)
   if not winid then
     return
