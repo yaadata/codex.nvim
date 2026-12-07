@@ -1,22 +1,22 @@
 # Lua API
 
-The authoritative user-facing Lua API reference now lives in `:help codex.nvim`,
+The authoritative user-facing Lua API reference now lives in `:help harness.nvim`,
 especially:
 
-- `|codex-nvim-api|`
-- `|codex-nvim-profiles|`
-- `|codex-nvim-hooks|`
-- `|codex-nvim-api-runtime|`
-- `|codex.profiles.set_active|`
-- `|codex.profiles.get_active|`
-- `|codex.profiles.get_profiles|`
-- `|codex.session.teardown_all|`
-- `|codex-nvim-session-restore|`
-- `|codex-nvim-api-lifecycle|`
-- `|codex-nvim-api-send|`
-- `|codex-nvim-api-slash|`
-- `|codex-nvim-api-mention|`
-- `|codex-nvim-api-builtins|`
+- `|harness-nvim-api|`
+- `|harness-nvim-profiles|`
+- `|harness-nvim-hooks|`
+- `|harness-nvim-api-runtime|`
+- `|harness.profiles.set_active|`
+- `|harness.profiles.get_active|`
+- `|harness.profiles.get_profiles|`
+- `|harness.session.teardown_all|`
+- `|harness-nvim-session-restore|`
+- `|harness-nvim-api-lifecycle|`
+- `|harness-nvim-api-send|`
+- `|harness-nvim-api-slash|`
+- `|harness-nvim-api-mention|`
+- `|harness-nvim-api-builtins|`
 
 Use the helpfile for API signatures, parameter shapes, return conventions, and
 common examples.

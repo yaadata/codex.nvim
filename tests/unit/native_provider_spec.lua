@@ -1,5 +1,5 @@
 local stub = require("luassert.stub")
-local builtins = require("codex.builtin").keymaps
+local builtins = require("harness.builtin").keymaps
 
 local function default_terminal_keymaps()
   return {
@@ -49,7 +49,7 @@ local function make_config(overrides)
             width_pct = 80,
             height_pct = 80,
             border = "rounded",
-            title = " Codex ",
+            title = " Harness ",
             title_pos = "center",
           },
         },
@@ -361,24 +361,24 @@ local function with_stubbed_native_env(run)
   end
 end
 
-describe("codex.internal.providers.native", function()
+describe("harness.internal.providers.native", function()
   local stub_snapshot
 
   before_each(function()
     stub_snapshot = assert:snapshot()
-    package.loaded["codex"] = nil
-    package.loaded["codex.internal.providers.native"] = nil
+    package.loaded["harness"] = nil
+    package.loaded["harness.internal.providers.native"] = nil
   end)
 
   after_each(function()
     stub_snapshot:revert()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("opens vsplit windows and restores previous window when focus=false", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -406,7 +406,7 @@ describe("codex.internal.providers.native", function()
   it("omits termopen env when config env is empty", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
 
       -- ========= [A]ct     =========
@@ -421,9 +421,9 @@ describe("codex.internal.providers.native", function()
   it("passes termopen env when config env has values", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
-      local env = { CODEX_TEST = "1" }
+      local env = { HARNESS_TEST = "1" }
 
       -- ========= [A]ct     =========
       local args = { "--model", "local model", "" }
@@ -442,7 +442,7 @@ describe("codex.internal.providers.native", function()
   it("does not register terminal keymaps by default", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
 
       -- ========= [A]ct     =========
       provider.open("codex", {}, {}, make_config(), false)
@@ -455,7 +455,7 @@ describe("codex.internal.providers.native", function()
   it("registers configured builtin terminal keymaps", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           keymaps = default_terminal_keymaps(),
@@ -477,19 +477,19 @@ describe("codex.internal.providers.native", function()
       assert.equal(2, toggle_map.opts.buffer)
       assert.is_true(toggle_map.opts.silent)
       assert.is_true(toggle_map.opts.nowait)
-      assert.equal("Codex: Toggle terminal", toggle_map.opts.desc)
+      assert.equal("Harness: Toggle terminal", toggle_map.opts.desc)
 
       assert.is_not_nil(clear_map)
-      assert.equal("Codex: Clear input", clear_map.opts.desc)
+      assert.equal("Harness: Clear input", clear_map.opts.desc)
       assert.is_not_nil(nav_left)
-      assert.equal("Codex: Move to left window", nav_left.opts.desc)
+      assert.equal("Harness: Move to left window", nav_left.opts.desc)
     end)
   end)
 
   it("registers custom terminal keymap keys for builtin actions", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           keymaps = {
@@ -518,7 +518,7 @@ describe("codex.internal.providers.native", function()
       stub(vim, "schedule", function(cb)
         table.insert(scheduled, cb)
       end)
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           keymaps = {
@@ -538,7 +538,7 @@ describe("codex.internal.providers.native", function()
     end)
   end)
 
-  it("clear input keymap calls codex.input.clear directly", function()
+  it("clear input keymap calls harness.input.clear directly", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
       local scheduled = {}
@@ -546,14 +546,14 @@ describe("codex.internal.providers.native", function()
         table.insert(scheduled, cb)
       end)
       local clear_input_calls = 0
-      package.loaded["codex"] = {
+      package.loaded["harness"] = {
         input = {
           clear = function()
             clear_input_calls = clear_input_calls + 1
           end,
         },
       }
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       provider.open(
         "codex",
         {},
@@ -581,7 +581,7 @@ describe("codex.internal.providers.native", function()
   it("registers directional navigation keymaps even for float windows", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -613,7 +613,7 @@ describe("codex.internal.providers.native", function()
   it("opens hsplit windows and focuses insert mode when focus=true", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -639,7 +639,7 @@ describe("codex.internal.providers.native", function()
   it("opens float windows with configured options", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -680,7 +680,7 @@ describe("codex.internal.providers.native", function()
   it("clamps split dimensions to at least one", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -703,7 +703,7 @@ describe("codex.internal.providers.native", function()
   it("clamps float dimensions to at least one", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -713,7 +713,7 @@ describe("codex.internal.providers.native", function()
                 width_pct = 0,
                 height_pct = 0,
                 border = "rounded",
-                title = " Codex ",
+                title = " Harness ",
                 title_pos = "center",
               },
             },
@@ -734,7 +734,7 @@ describe("codex.internal.providers.native", function()
   it("does not auto-close native terminal window on exit when auto_close=false", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           auto_close = false,
@@ -756,7 +756,7 @@ describe("codex.internal.providers.native", function()
   it("auto-closes native terminal window on exit when auto_close=true", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           auto_close = true,
@@ -782,7 +782,7 @@ describe("codex.internal.providers.native", function()
   it("does not notify on non-zero exit and still runs on_exit callback", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           auto_close = true,
@@ -812,7 +812,7 @@ describe("codex.internal.providers.native", function()
   it("focuses terminal window and enters insert mode", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       state.current_win = 1
@@ -832,7 +832,7 @@ describe("codex.internal.providers.native", function()
   it("focus recovers a stale window id by searching for the terminal buffer", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       local expected_winid = handle.winid
@@ -855,7 +855,7 @@ describe("codex.internal.providers.native", function()
   it("focus returns terminal window mismatch when selected window buffer is wrong", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       state.wins[handle.winid].bufnr = 1
@@ -875,7 +875,7 @@ describe("codex.internal.providers.native", function()
   it("focus returns an error when setting the terminal window fails", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       state.set_current_win_error = "boom"
@@ -894,7 +894,7 @@ describe("codex.internal.providers.native", function()
   it("focus returns terminal window not found when no visible terminal window exists", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       state.wins[handle.winid].valid = false
@@ -914,7 +914,7 @@ describe("codex.internal.providers.native", function()
   it("toggle closes the window when already focused", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       state.startinsert_calls = 0
@@ -934,7 +934,7 @@ describe("codex.internal.providers.native", function()
   it("toggle closes the window when the terminal is visible in another window", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       state.current_win = 1
@@ -956,7 +956,7 @@ describe("codex.internal.providers.native", function()
   it("toggle closes a visible terminal when handle.winid is stale", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       local handle = provider.open("codex", {}, {}, cfg, true)
       local live_winid = handle.winid
@@ -980,7 +980,7 @@ describe("codex.internal.providers.native", function()
   it("toggle re-shows buffer using current configured window type", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local initial_cfg = make_config({
         terminal = {
           provider_opts = {
@@ -1031,7 +1031,7 @@ describe("codex.internal.providers.native", function()
   it("handles missing terminal.startup without error", function()
     with_stubbed_native_env(function()
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config()
       cfg.terminal.startup = nil
 
@@ -1050,7 +1050,7 @@ describe("codex.internal.providers.native", function()
   it("uses default vsplit config when vsplit sub-table is nil", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -1077,7 +1077,7 @@ describe("codex.internal.providers.native", function()
   it("uses default hsplit config when hsplit sub-table is nil", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -1104,7 +1104,7 @@ describe("codex.internal.providers.native", function()
   it("uses default float config when float sub-table is nil", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({
         terminal = {
           provider_opts = {
@@ -1126,15 +1126,15 @@ describe("codex.internal.providers.native", function()
       assert.equal(96, open_call.opts.width)
       assert.equal(40, open_call.opts.height)
       assert.equal("rounded", open_call.opts.border)
-      assert.equal(" Codex ", open_call.opts.title)
+      assert.equal(" Harness ", open_call.opts.title)
       assert.equal("center", open_call.opts.title_pos)
     end)
   end)
 
-  it("discover_restorable matches terminal buffer names with extra Codex args", function()
+  it("discover_restorable matches terminal buffer names with extra harness args", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       state.buf_valid[21] = true
       state.buf_names[21] = "term:///tmp/project//123:codex --model o3"
       state.buf_channels[21] = 91
@@ -1162,7 +1162,7 @@ describe("codex.internal.providers.native", function()
       stub(vim.fn, "exepath", function(cmd)
         return cmd == "pi" and "/opt/mise/bin/pi" or ""
       end)
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({ profile_identifier = "default" })
       cfg.launch.cmd = { "pi" }
 
@@ -1193,7 +1193,7 @@ describe("codex.internal.providers.native", function()
   it("matches live native terminal geometry unless ownership is known", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local cfg = make_config({ profile_identifier = "work" })
       cfg.launch.cmd = { "codex", "--model", "o3" }
       state.buf_valid[21] = true
@@ -1232,7 +1232,7 @@ describe("codex.internal.providers.native", function()
       assert.same({}, provider.discover_restorable(cfg))
 
       assert.is_true(provider.attach_restored(restored.handle, cfg))
-      assert.equal("work", state.buf_vars[21].codex_terminal.profile_identifier)
+      assert.equal("work", state.buf_vars[21].harness_terminal.profile_identifier)
       assert.equal(21, provider.discover_restorable(cfg)[1].bufnr)
 
       stub(vim.fn, "jobwait", function()
@@ -1245,7 +1245,7 @@ describe("codex.internal.providers.native", function()
   it("attach_restored registers TermClose autocmd and terminal keymaps", function()
     with_stubbed_native_env(function(state)
       -- ========= [A]rrange =========
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local handle = {
         bufnr = 21,
         winid = 9,
@@ -1281,7 +1281,7 @@ describe("codex.internal.providers.native", function()
         table.insert(scheduled, cb)
       end)
 
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
       local handle = {
         bufnr = 21,
         winid = 9,
@@ -1321,7 +1321,7 @@ describe("codex.internal.providers.native", function()
     function()
       with_stubbed_native_env(function(state)
         -- ========= [A]rrange =========
-        local provider = require("codex.internal.providers.native")
+        local provider = require("harness.internal.providers.native")
         local work_cfg = make_config({ profile_identifier = "work" })
         work_cfg.launch.cmd = { "codex", "--model", "o3" }
 
@@ -1337,7 +1337,7 @@ describe("codex.internal.providers.native", function()
         state.buf_valid[31] = true
         state.buf_channels[31] = 301
         state.buf_vars[31] = {
-          codex_terminal = {
+          harness_terminal = {
             provider = "snacks",
             cmd = "codex",
             cwd = "/snacks",
@@ -1365,9 +1365,9 @@ describe("codex.internal.providers.native", function()
 
   it("falls back to profile_name for float title when float.title is nil", function()
     with_stubbed_native_env(function(state)
-      local provider = require("codex.internal.providers.native")
+      local provider = require("harness.internal.providers.native")
 
-      -- Default unnamed profile falls back to " Codex "
+      -- Default unnamed profile falls back to " Harness "
       local default_cfg = make_config({
         profile_identifier = "default",
         profile_name = "default",
@@ -1375,7 +1375,7 @@ describe("codex.internal.providers.native", function()
       })
       default_cfg.terminal.provider_opts.native.float.title = nil
       provider.open("codex", {}, {}, default_cfg, true)
-      assert.equal(" Codex ", state.open_win_calls[1].opts.title)
+      assert.equal(" Harness ", state.open_win_calls[1].opts.title)
 
       -- Custom profile_name is used for both open and toggle (re-show)
       local work_cfg = make_config({

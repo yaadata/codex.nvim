@@ -3,15 +3,15 @@ usage:
   just test-one tests/unit/init_send_selection_spec.lua "add_selection buffers message and sends the visual payload"
 ]]
 
-local file = vim.env.CODEX_TEST_FILE
-local filter = vim.env.CODEX_TEST_FILTER
+local file = vim.env.HARNESS_TEST_FILE
+local filter = vim.env.HARNESS_TEST_FILTER
 
 if not file or file == "" then
-  error("environment variable CODEX_TEST_FILE is required")
+  error("environment variable HARNESS_TEST_FILE is required")
 end
 
 if not filter or filter == "" then
-  error("environment variable CODEX_TEST_FILTER is required")
+  error("environment variable HARNESS_TEST_FILTER is required")
 end
 
 -- start matching

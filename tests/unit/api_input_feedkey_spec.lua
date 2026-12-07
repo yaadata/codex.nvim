@@ -1,8 +1,8 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
 
-describe("codex.input.feedkey", function()
+describe("harness.input.feedkey", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   local function setup_terminal()
@@ -22,7 +22,7 @@ describe("codex.input.feedkey", function()
       env.feed_window = env.fake_vim._get_current_win()
       feedkeys(...)
     end
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     return env
   end
 
@@ -32,7 +32,7 @@ describe("codex.input.feedkey", function()
     env.fake_vim._set_current_win(2)
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.feedkey("<A-m>")
+    local ok, err = env.harness.input.feedkey("<A-m>")
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -51,7 +51,7 @@ describe("codex.input.feedkey", function()
     local env = setup_terminal()
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.feedkey("<A-m>")
+    local ok, err = env.harness.input.feedkey("<A-m>")
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)

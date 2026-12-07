@@ -1,9 +1,9 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
-local builtin = require("codex.builtin")
+local builtin = require("harness.builtin")
 local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
-describe("codex.builtin mention_file", function()
+describe("harness.builtin mention_file", function()
   local original_async
   local original_expand
   local original_fnamemodify
@@ -11,16 +11,16 @@ describe("codex.builtin mention_file", function()
   local original_notify
 
   before_each(function()
-    original_async = package.loaded["codex.internal.async"]
+    original_async = package.loaded["harness.internal.async"]
     original_expand = vim.fn.expand
     original_fnamemodify = vim.fn.fnamemodify
     original_setreg = vim.fn.setreg
     original_notify = vim.notify
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   after_each(function()
-    package.loaded["codex.internal.async"] = original_async
+    package.loaded["harness.internal.async"] = original_async
     vim.fn.expand = original_expand
     vim.fn.fnamemodify = original_fnamemodify
     vim.fn.setreg = original_setreg
@@ -29,7 +29,7 @@ describe("codex.builtin mention_file", function()
 
   local function setup_terminal(lines, overrides)
     local env = setup_with_deps(overrides)
-    package.loaded["codex.internal.async"] = env.fake_async
+    package.loaded["harness.internal.async"] = env.fake_async
     vim.fn.expand = function(expr, ...)
       if expr == "%:p" then
         return env.fake_vim.fn.expand(expr)
@@ -44,7 +44,7 @@ describe("codex.builtin mention_file", function()
     end
     vim.fn.setreg = env.fake_vim.fn.setreg
     vim.notify = env.fake_vim.notify
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end

@@ -1,14 +1,14 @@
 local stub = require("luassert.stub")
 
-describe("codex.logger", function()
+describe("harness.logger", function()
   local logger
   local notify_calls
   local stub_snapshot
 
   before_each(function()
     stub_snapshot = assert:snapshot()
-    package.loaded["codex.logger"] = nil
-    logger = require("codex.logger")
+    package.loaded["harness.logger"] = nil
+    logger = require("harness.logger")
     notify_calls = {}
     stub(vim, "notify", function(msg, level)
       table.insert(notify_calls, { msg = msg, level = level })
@@ -31,7 +31,7 @@ describe("codex.logger", function()
 
     -- ========= [A]ssert  =========
     assert.equal(1, #notify_calls)
-    assert.equal("[codex] warn message", notify_calls[1].msg)
+    assert.equal("[harness] warn message", notify_calls[1].msg)
 
     local logs = logger.get_logs()
     assert.equal(1, #logs)

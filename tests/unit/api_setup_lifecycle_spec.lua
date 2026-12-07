@@ -2,14 +2,14 @@ local helpers = require("tests.unit.helpers.init_spec_helpers")
 local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
-describe("codex.init public api lifecycle", function()
+describe("harness.init public api lifecycle", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   local function send_prompt(env, text)
-    env.codex.prompt_builder.add(text)
-    env.codex.prompt_builder.send()
+    env.harness.prompt_builder.add(text)
+    env.harness.prompt_builder.send()
   end
 
   local function configure_focusable_terminal(env, opts)
@@ -38,47 +38,47 @@ describe("codex.init public api lifecycle", function()
 
   it("requires setup before open", function()
     -- ========= [A]rrange =========
-    local codex = require("codex")
+    local harness = require("harness")
 
     -- ========= [A]ct     =========
     -- ========= [A]ssert  =========
     assert.has_error(function()
-      codex.session.open()
-    end, "codex.nvim: call require('codex').setup() first")
+      harness.session.open()
+    end, "harness.nvim: call require('harness').setup() first")
   end)
 
   it("requires setup before input.clear", function()
     -- ========= [A]rrange =========
-    local codex = require("codex")
+    local harness = require("harness")
     -- ========= [A]ct     =========
-    local ok, err = pcall(codex.input.clear)
+    local ok, err = pcall(harness.input.clear)
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.matches("codex%.nvim: call require%('codex'%).setup%(%)" .. " first", err)
+    assert.matches("harness%.nvim: call require%('harness'%).setup%(%)" .. " first", err)
   end)
 
   it("requires setup before logs.get", function()
     -- ========= [A]rrange =========
-    local codex = require("codex")
+    local harness = require("harness")
 
     -- ========= [A]ct     =========
-    local ok, err = pcall(codex.logs.get)
+    local ok, err = pcall(harness.logs.get)
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.matches("codex%.nvim: call require%('codex'%).setup%(%)" .. " first", err)
+    assert.matches("harness%.nvim: call require%('harness'%).setup%(%)" .. " first", err)
   end)
 
   it("requires setup before logs.clear", function()
     -- ========= [A]rrange =========
-    local codex = require("codex")
+    local harness = require("harness")
 
     -- ========= [A]ct     =========
-    local ok, err = pcall(codex.logs.clear)
+    local ok, err = pcall(harness.logs.clear)
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.matches("codex%.nvim: call require%('codex'%).setup%(%)" .. " first", err)
+    assert.matches("harness%.nvim: call require%('harness'%).setup%(%)" .. " first", err)
   end)
 
   it("setup uses injected dependencies and strips _deps from config", function()
@@ -92,8 +92,8 @@ describe("codex.init public api lifecycle", function()
     assert.same({ "WinEnter", "BufEnter" }, env.fake_vim._autocmds[1].event)
     assert.same({ "VimEnter", "SessionLoadPost" }, env.fake_vim._autocmds[2].event)
 
-    local cfg = env.codex.profiles.get_active()
-    assert.same({ "codex-test", "--flag" }, cfg.launch.cmd)
+    local cfg = env.harness.profiles.get_active()
+    assert.same({ "harness-test", "--flag" }, cfg.launch.cmd)
     assert.is_nil(cfg._deps)
   end)
 
@@ -102,7 +102,7 @@ describe("codex.init public api lifecycle", function()
     assert.equal(2, #env.fake_vim._augroups)
     assert.equal(2, #env.fake_vim._autocmds)
 
-    env.codex.deactivate()
+    env.harness.deactivate()
 
     assert.same({}, env.fake_vim._augroups)
     assert.same({}, env.fake_vim._autocmds)
@@ -129,8 +129,8 @@ describe("codex.init public api lifecycle", function()
     assert.equal(2, #env.fake_vim._autocmds)
     assert.is_not_nil(seen)
     assert.equal("on_setup", seen.event)
-    assert.same({ "codex-test", "--flag" }, seen.cmd)
-    assert.same(env.codex.profiles.get_active().launch.cmd, seen.config.launch.cmd)
+    assert.same({ "harness-test", "--flag" }, seen.cmd)
+    assert.same(env.harness.profiles.get_active().launch.cmd, seen.config.launch.cmd)
     assert.equal(0, #env.provider.open_calls)
     assert.equal(1, #env.provider.discover_restorable_calls)
   end)
@@ -146,9 +146,9 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ssert  =========
-    assert.is_not_nil(env.codex.profiles.get_active())
+    assert.is_not_nil(env.harness.profiles.get_active())
     assert.equal(2, #env.fake_vim._autocmds)
-    assert.matches("codex hook on_setup failed: .*hook boom", env.logger.warns[1])
+    assert.matches("harness hook on_setup failed: .*hook boom", env.logger.warns[1])
   end)
 
   it("get_logs returns captured logs and clear_logs empties them", function()
@@ -157,13 +157,13 @@ describe("codex.init public api lifecycle", function()
     send_prompt(env, "hello")
 
     -- ========= [A]ct     =========
-    local logs = env.codex.logs.get()
+    local logs = env.harness.logs.get()
 
     -- ========= [A]ssert  =========
     assert.is_true(#logs > 0)
 
-    env.codex.logs.clear()
-    local cleared = env.codex.logs.get()
+    env.harness.logs.clear()
+    local cleared = env.harness.logs.get()
     assert.equal(0, #cleared)
   end)
 
@@ -176,13 +176,13 @@ describe("codex.init public api lifecycle", function()
           return {
             {
               handle = { id = "hidden", alive = true, bufnr = 41 },
-              cmd = "codex-test resume",
+              cmd = "harness-test resume",
               cwd = "/hidden",
               bufnr = 41,
             },
             {
               handle = { id = "visible", alive = true },
-              cmd = "codex-test",
+              cmd = "harness-test",
               cwd = "/visible",
               bufnr = 71,
               winid = 7,
@@ -198,7 +198,7 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]ssert  =========
     assert.is_not_nil(session)
     assert.equal("hidden", session.handle.id)
-    assert.equal("codex-test resume", session.cmd)
+    assert.equal("harness-test resume", session.cmd)
     assert.equal("/hidden", session.cwd)
     assert.equal(0, #env.provider.close_calls)
     assert.equal(1, #env.provider.attach_restored_calls)
@@ -220,7 +220,7 @@ describe("codex.init public api lifecycle", function()
           return {
             {
               handle = { id = "visible", alive = true, bufnr = 71, winid = 7 },
-              cmd = "codex-test",
+              cmd = "harness-test",
               cwd = "/visible",
               bufnr = 71,
               winid = 7,
@@ -240,9 +240,9 @@ describe("codex.init public api lifecycle", function()
     assert.equal("native", seen.provider)
     assert.equal(71, seen.bufnr)
     assert.equal(7, seen.winid)
-    assert.equal("codex-test", seen.cmd)
+    assert.equal("harness-test", seen.cmd)
     assert.equal("/visible", seen.cwd)
-    assert.same(env.codex.profiles.get_active().launch.cmd, seen.config.launch.cmd)
+    assert.same(env.harness.profiles.get_active().launch.cmd, seen.config.launch.cmd)
   end)
 
   it("startup selects the first matching named profile before auto-start", function()
@@ -268,7 +268,7 @@ describe("codex.init public api lifecycle", function()
           return {
             {
               handle = { id = config.profile_identifier, alive = true, bufnr = 41 },
-              cmd = "codex-test",
+              cmd = "harness-test",
               cwd = "/tmp",
               bufnr = 41,
             },
@@ -281,7 +281,7 @@ describe("codex.init public api lifecycle", function()
     assert.equal(1, #env.fake_vim._scheduled)
     env.fake_vim._scheduled[1]()
 
-    assert.equal("alpha", env.codex.profiles.get_active().profile_identifier)
+    assert.equal("alpha", env.harness.profiles.get_active().profile_identifier)
     assert.equal("alpha", seen_identifier)
     assert.equal("Alpha Agent", seen_name)
     assert.matches(
@@ -313,17 +313,17 @@ describe("codex.init public api lifecycle", function()
       end,
     })
 
-    assert.is_true(env.codex.profiles.set_active("work", { cmd = "custom-agent" }))
+    assert.is_true(env.harness.profiles.set_active("work", { cmd = "custom-agent" }))
     assert.equal("hidden", env.store.get_active("work").handle.id)
 
     env.fake_vim._fire_autocmd("VimEnter")
     assert.equal(1, #env.fake_vim._scheduled)
     env.fake_vim._scheduled[1]()
-    assert.equal("work", env.codex.profiles.get_active().profile_identifier)
+    assert.equal("work", env.harness.profiles.get_active().profile_identifier)
     assert.equal(0, #env.provider.open_calls)
 
-    assert.is_true(env.codex.profiles.set_active("default"))
-    assert.is_true(env.codex.profiles.set_active("work", { cmd = "custom-agent" }))
+    assert.is_true(env.harness.profiles.set_active("default"))
+    assert.is_true(env.harness.profiles.set_active("work", { cmd = "custom-agent" }))
     assert.equal(1, #env.provider.attach_restored_calls)
   end)
 
@@ -334,7 +334,12 @@ describe("codex.init public api lifecycle", function()
         provider.discover_restorable_fn = function(config)
           assert.equal("work", config.profile_identifier)
           return {
-            { handle = { alive = true, bufnr = 41 }, cmd = "codex-test", cwd = "/tmp", bufnr = 41 },
+            {
+              handle = { alive = true, bufnr = 41 },
+              cmd = "harness-test",
+              cwd = "/tmp",
+              bufnr = 41,
+            },
           }
         end
         provider.attach_restored_ok = false
@@ -342,7 +347,7 @@ describe("codex.init public api lifecycle", function()
       end,
     })
 
-    assert.equal("default", env.codex.profiles.get_active().profile_identifier)
+    assert.equal("default", env.harness.profiles.get_active().profile_identifier)
     assert.is_nil(env.store.get_active("work"))
     assert.equal(1, #env.provider.attach_restored_calls)
     assert.equal(0, #env.provider.open_calls)
@@ -361,7 +366,7 @@ describe("codex.init public api lifecycle", function()
           return {
             {
               handle = { id = "restored", alive = true, bufnr = 71, winid = 7 },
-              cmd = "codex-test",
+              cmd = "harness-test",
               cwd = "/restored",
               bufnr = 71,
               winid = 7,
@@ -386,21 +391,21 @@ describe("codex.init public api lifecycle", function()
     local session = env.store.get_active()
     assert.is_not_nil(session)
     assert.equal("restored", session.handle.id)
-    assert.equal("codex-test", session.cmd)
+    assert.equal("harness-test", session.cmd)
     assert.equal("/restored", session.cwd)
   end)
 
   it("open creates a new session when none exists", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     local session = env.store.get_active()
     -- ========= [A]ct     =========
     -- ========= [A]ssert  =========
     assert.is_not_nil(session)
     assert.equal("native", session.provider_name)
-    assert.equal("codex-test", session.cmd)
+    assert.equal("harness-test", session.cmd)
     assert.equal("/test/cwd", session.cwd)
     assert.equal(1, #env.provider.open_calls)
     assert.is_false(env.provider.open_calls[1].focus)
@@ -424,7 +429,7 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ct     =========
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     -- ========= [A]ssert  =========
     assert.is_not_nil(seen)
@@ -432,9 +437,9 @@ describe("codex.init public api lifecycle", function()
     assert.equal("native", seen.provider)
     assert.equal(211, seen.bufnr)
     assert.equal(21, seen.winid)
-    assert.equal("codex-test", seen.cmd)
+    assert.equal("harness-test", seen.cmd)
     assert.equal("/test/cwd", seen.cwd)
-    assert.same(env.codex.profiles.get_active().launch.cmd, seen.config.launch.cmd)
+    assert.same(env.harness.profiles.get_active().launch.cmd, seen.config.launch.cmd)
   end)
 
   it("includes Snacks terminal window fields in on_terminal_open context", function()
@@ -459,7 +464,7 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ct     =========
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     -- ========= [A]ssert  =========
     assert.is_not_nil(seen)
@@ -470,10 +475,10 @@ describe("codex.init public api lifecycle", function()
   it("open reuses live session and focuses when requested", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local first_handle = env.store.get_active().handle
     -- ========= [A]ct     =========
-    env.codex.session.open(true)
+    env.harness.session.open(true)
     -- ========= [A]ssert  =========
     assert.equal(1, #env.provider.open_calls)
     assert.equal(1, #env.provider.focus_calls)
@@ -483,11 +488,11 @@ describe("codex.init public api lifecycle", function()
   it("open closes and replaces stale session", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local stale_handle = env.store.get_active().handle
     stale_handle.alive = false
     -- ========= [A]ct     =========
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     -- ========= [A]ssert  =========
     assert.equal(2, #env.provider.open_calls)
     assert.equal(1, #env.provider.close_calls)
@@ -498,11 +503,11 @@ describe("codex.init public api lifecycle", function()
   it("toggle updates handle when provider returns replacement", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local replacement = { id = "replacement", alive = true }
     env.provider.toggle_return_new = replacement
     -- ========= [A]ct     =========
-    env.codex.session.toggle()
+    env.harness.session.toggle()
     -- ========= [A]ssert  =========
     assert.equal(1, #env.provider.toggle_calls)
     assert.equal(replacement, env.store.get_active().handle)
@@ -519,7 +524,7 @@ describe("codex.init public api lifecycle", function()
     })
     env.providers.resolve_calls = {}
     -- ========= [A]ct     =========
-    env.codex.session.toggle()
+    env.harness.session.toggle()
     -- ========= [A]ssert  =========
     assert.equal(1, #env.providers.resolve_calls)
     assert.equal("auto", env.providers.resolve_calls[1])
@@ -529,11 +534,11 @@ describe("codex.init public api lifecycle", function()
   it("toggle opens a fresh session when active handle is stale", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local stale_handle = env.store.get_active().handle
     stale_handle.alive = false
     -- ========= [A]ct     =========
-    env.codex.session.toggle()
+    env.harness.session.toggle()
     -- ========= [A]ssert  =========
     assert.equal(2, #env.provider.open_calls)
     assert.equal(0, #env.provider.toggle_calls)
@@ -545,7 +550,7 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     -- ========= [A]ct     =========
-    env.codex.session.toggle()
+    env.harness.session.toggle()
     -- ========= [A]ssert  =========
     assert.equal(1, #env.provider.open_calls)
     assert.is_true(env.provider.open_calls[1].focus)
@@ -556,26 +561,26 @@ describe("codex.init public api lifecycle", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    local focused = env.codex.session.is_focused()
+    local focused = env.harness.session.is_focused()
 
     -- ========= [A]ssert  =========
     assert.is_false(focused)
   end)
 
-  it("is_focused returns true only when the active Codex buffer has focus", function()
+  it("is_focused returns true only when the active harness buffer has focus", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     configure_focusable_terminal(env)
     -- ========= [A]ct     =========
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     -- ========= [A]ssert  =========
-    assert.is_false(env.codex.session.is_focused())
+    assert.is_false(env.harness.session.is_focused())
 
     env.provider.focus(env.store.get_active().handle)
-    assert.is_true(env.codex.session.is_focused())
+    assert.is_true(env.harness.session.is_focused())
   end)
 
-  it("unfocus restores the last tracked non-Codex buffer after focus", function()
+  it("unfocus restores the last tracked non-harness buffer after focus", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     configure_focusable_terminal(env, {
@@ -586,32 +591,32 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ct     =========
-    env.codex.session.focus()
-    assert.is_true(env.codex.session.is_focused())
-    local ok, err = env.codex.session.unfocus()
+    env.harness.session.focus()
+    assert.is_true(env.harness.session.is_focused())
+    local ok, err = env.harness.session.unfocus()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
     assert.is_nil(err)
     assert.equal(3, env.fake_vim._get_current_win())
     assert.equal(31, env.fake_vim._get_current_buf())
-    assert.is_false(env.codex.session.is_focused())
+    assert.is_false(env.harness.session.is_focused())
   end)
 
-  it("unfocus returns false when there is no tracked non-Codex location", function()
+  it("unfocus returns false when there is no tracked non-harness location", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     configure_focusable_terminal(env)
 
     -- ========= [A]ct     =========
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.focus(env.store.get_active().handle)
-    local ok, err = env.codex.session.unfocus()
+    local ok, err = env.harness.session.unfocus()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no previous non-Codex location", err)
-    assert.is_true(env.codex.session.is_focused())
+    assert.equal("no previous non-harness location", err)
+    assert.is_true(env.harness.session.is_focused())
   end)
 
   it(
@@ -628,9 +633,9 @@ describe("codex.init public api lifecycle", function()
       env.fake_vim._set_window_buf(6, 41)
 
       -- ========= [A]ct     =========
-      env.codex.session.focus()
+      env.harness.session.focus()
       env.fake_vim._set_win_valid(4, false)
-      local ok, err = env.codex.session.unfocus()
+      local ok, err = env.harness.session.unfocus()
 
       -- ========= [A]ssert  =========
       assert.is_true(ok)
@@ -640,28 +645,31 @@ describe("codex.init public api lifecycle", function()
     end
   )
 
-  it("unfocus tracks the latest non-Codex window entered before returning from Codex", function()
-    -- ========= [A]rrange =========
-    local env = setup_with_deps()
-    configure_focusable_terminal(env, {
-      source_win = 12,
-      source_buf = 121,
-      term_win = 13,
-      term_buf = 131,
-    })
-    env.fake_vim._set_window_buf(14, 141)
+  it(
+    "unfocus tracks the latest non-harness window entered before returning from harness",
+    function()
+      -- ========= [A]rrange =========
+      local env = setup_with_deps()
+      configure_focusable_terminal(env, {
+        source_win = 12,
+        source_buf = 121,
+        term_win = 13,
+        term_buf = 131,
+      })
+      env.fake_vim._set_window_buf(14, 141)
 
-    -- ========= [A]ct     =========
-    env.fake_vim._set_current_win(14)
-    env.codex.session.focus()
-    local ok, err = env.codex.session.unfocus()
+      -- ========= [A]ct     =========
+      env.fake_vim._set_current_win(14)
+      env.harness.session.focus()
+      local ok, err = env.harness.session.unfocus()
 
-    -- ========= [A]ssert  =========
-    assert.is_true(ok)
-    assert.is_nil(err)
-    assert.equal(14, env.fake_vim._get_current_win())
-    assert.equal(141, env.fake_vim._get_current_buf())
-  end)
+      -- ========= [A]ssert  =========
+      assert.is_true(ok)
+      assert.is_nil(err)
+      assert.equal(14, env.fake_vim._get_current_win())
+      assert.equal(141, env.fake_vim._get_current_buf())
+    end
+  )
 
   it("unfocus tracks same-window buffer switches via BufEnter", function()
     -- ========= [A]rrange =========
@@ -676,8 +684,8 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]ct     =========
     env.fake_vim._set_window_buf(15, 152)
     env.fake_vim._fire_autocmd("BufEnter")
-    env.codex.session.focus()
-    local ok, err = env.codex.session.unfocus()
+    env.harness.session.focus()
+    local ok, err = env.harness.session.unfocus()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -697,17 +705,17 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ct     =========
-    env.codex.session.focus()
+    env.harness.session.focus()
     env.fake_vim._set_win_valid(17, false)
-    local ok, err = env.codex.session.unfocus()
+    local ok, err = env.harness.session.unfocus()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("tracked non-Codex location is no longer available", err)
+    assert.equal("tracked non-harness location is no longer available", err)
   end)
 
   it(
-    "unfocus ignores repeated Codex focus calls and keeps the latest tracked non-Codex location",
+    "unfocus ignores repeated harness focus calls and keeps the latest tracked non-harness location",
     function()
       -- ========= [A]rrange =========
       local env = setup_with_deps()
@@ -721,9 +729,9 @@ describe("codex.init public api lifecycle", function()
 
       -- ========= [A]ct     =========
       env.fake_vim._set_current_win(9)
-      env.codex.session.focus()
+      env.harness.session.focus()
       send_prompt(env, "hello")
-      local ok, err = env.codex.session.unfocus()
+      local ok, err = env.harness.session.unfocus()
 
       -- ========= [A]ssert  =========
       assert.is_true(ok)
@@ -733,19 +741,19 @@ describe("codex.init public api lifecycle", function()
     end
   )
 
-  it("unfocus returns false when Codex is not currently focused", function()
+  it("unfocus returns false when harness is not currently focused", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     configure_focusable_terminal(env)
 
     -- ========= [A]ct     =========
-    env.codex.session.focus()
+    env.harness.session.focus()
     env.fake_vim._set_current_win(1)
-    local ok, err = env.codex.session.unfocus()
+    local ok, err = env.harness.session.unfocus()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("Codex is not focused", err)
+    assert.equal("harness is not focused", err)
   end)
 
   it("close preserves tracked focus state across session reopen", function()
@@ -759,11 +767,11 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ct     =========
-    env.codex.session.focus()
-    env.codex.session.teardown()
-    env.codex.session.open(false)
+    env.harness.session.focus()
+    env.harness.session.teardown()
+    env.harness.session.open(false)
     env.provider.focus(env.store.get_active().handle)
-    local ok, err = env.codex.session.unfocus()
+    local ok, err = env.harness.session.unfocus()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -782,16 +790,16 @@ describe("codex.init public api lifecycle", function()
         end,
       },
     })
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     -- ========= [A]ct     =========
-    env.codex.session.teardown()
+    env.harness.session.teardown()
 
     -- ========= [A]ssert  =========
     assert.equal(1, #events)
     assert.equal("on_terminal_close", events[1].event)
     assert.equal("native", events[1].provider)
-    assert.equal("codex-test", events[1].cmd)
+    assert.equal("harness-test", events[1].cmd)
     assert.equal("/test/cwd", events[1].cwd)
     assert.is_nil(env.store.get_active())
   end)
@@ -817,10 +825,10 @@ describe("codex.init public api lifecycle", function()
         end
       end,
     })
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     -- ========= [A]ct     =========
-    env.codex.session.teardown()
+    env.harness.session.teardown()
 
     -- ========= [A]ssert  =========
     assert.is_not_nil(seen)
@@ -849,11 +857,11 @@ describe("codex.init public api lifecycle", function()
         end
       end,
     })
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.store.get_active().handle.alive = false
 
     -- ========= [A]ct     =========
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     -- ========= [A]ssert  =========
     assert.equal(1, #events)
@@ -878,10 +886,10 @@ describe("codex.init public api lifecycle", function()
         end
       end,
     })
-    env.codex.session.open(false)
+    env.harness.session.open(false)
 
     -- ========= [A]ct     =========
-    env.codex.session.teardown()
+    env.harness.session.teardown()
 
     -- ========= [A]ssert  =========
     assert.equal(1, close_count)
@@ -910,7 +918,7 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     local test_prompt = "hello"
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local active_handle = env.store.get_active().handle
     -- ========= [A]ct     =========
     send_prompt(env, test_prompt)
@@ -925,7 +933,7 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     local test_prompt = "hello"
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local stale_handle = env.store.get_active().handle
     stale_handle.alive = false
     -- ========= [A]ct     =========
@@ -942,7 +950,7 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     local test_prompt = "hello"
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local active_handle = env.store.get_active().handle
     local replacement_handle = { id = "replacement", alive = true }
     env.provider.focus_sequence = {
@@ -966,10 +974,10 @@ describe("codex.init public api lifecycle", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
     local test_prompt = "hello"
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local active_handle = env.store.get_active().handle
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.clear()
+    local ok, err = env.harness.input.clear()
     send_prompt(env, test_prompt)
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -991,11 +999,11 @@ describe("codex.init public api lifecycle", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.clear()
+    local ok, err = env.harness.input.clear()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no active Codex session", err)
+    assert.equal("no active harness session", err)
     assert.equal(0, #env.provider.send_calls)
     assert.equal(0, #env.fake_vim._replace_termcodes_calls)
   end)
@@ -1003,15 +1011,15 @@ describe("codex.init public api lifecycle", function()
   it("input.clear returns false when the active session handle is stale", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.store.get_active().handle.alive = false
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.clear()
+    local ok, err = env.harness.input.clear()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no active Codex session", err)
+    assert.equal("no active harness session", err)
     assert.equal(0, #env.provider.send_calls)
     assert.equal(0, #env.fake_vim._replace_termcodes_calls)
   end)
@@ -1019,12 +1027,12 @@ describe("codex.init public api lifecycle", function()
   it("input.clear returns provider send errors", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.send_ok = false
     env.provider.send_err = "boom"
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.clear()
+    local ok, err = env.harness.input.clear()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -1062,14 +1070,14 @@ describe("codex.init public api lifecycle", function()
   it("close removes session and is_running reflects alive state", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
-    assert.is_true(env.codex.session.is_running())
+    env.harness.session.open(false)
+    assert.is_true(env.harness.session.is_running())
     -- ========= [A]ct     =========
-    env.codex.session.teardown()
+    env.harness.session.teardown()
     -- ========= [A]ssert  =========
     assert.equal(1, #env.provider.close_calls)
     assert.is_nil(env.store.get_active())
-    assert.is_false(env.codex.session.is_running())
+    assert.is_false(env.harness.session.is_running())
   end)
 
   it("is_running remains read-only and does not trigger restore", function()
@@ -1085,7 +1093,7 @@ describe("codex.init public api lifecycle", function()
           return {
             {
               handle = { id = "restored", alive = true, bufnr = 77 },
-              cmd = "codex-test",
+              cmd = "harness-test",
               cwd = "/restored",
               bufnr = 77,
             },
@@ -1095,7 +1103,7 @@ describe("codex.init public api lifecycle", function()
     })
 
     -- ========= [A]ct     =========
-    local running = env.codex.session.is_running()
+    local running = env.harness.session.is_running()
 
     -- ========= [A]ssert  =========
     assert.is_false(running)

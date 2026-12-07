@@ -1,23 +1,23 @@
-local path = require("codex.internal.context.path")
+local path = require("harness.internal.context.path")
 
-describe("codex.internal.context.path", function()
+describe("harness.internal.context.path", function()
   it("returns relative path from fnamemodify", function()
     -- ========= [A]rrange =========
     local fake_vim = {
       fn = {
         fnamemodify = function(filepath, modifier)
-          assert.equal("/repo/lua/codex/init.lua", filepath)
+          assert.equal("/repo/lua/harness/init.lua", filepath)
           assert.equal(":.", modifier)
-          return "lua/codex/init.lua"
+          return "lua/harness/init.lua"
         end,
       },
     }
 
     -- ========= [A]ct     =========
-    local relative_path = path.to_relative(fake_vim, "/repo/lua/codex/init.lua")
+    local relative_path = path.to_relative(fake_vim, "/repo/lua/harness/init.lua")
 
     -- ========= [A]ssert  =========
-    assert.equal("lua/codex/init.lua", relative_path)
+    assert.equal("lua/harness/init.lua", relative_path)
   end)
 
   it("falls back to original path when fnamemodify errors", function()

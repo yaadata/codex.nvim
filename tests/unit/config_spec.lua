@@ -1,8 +1,8 @@
-local config = require("codex.config")
-local profiles = require("codex.internal.config.profiles")
-local keymaps = require("codex.builtin").keymaps
+local config = require("harness.config")
+local profiles = require("harness.internal.config.profiles")
+local keymaps = require("harness.builtin").keymaps
 
-describe("codex.config", function()
+describe("harness.config", function()
   local function resolve_profiles(opts)
     return profiles.resolve_profiles(config.prepare_setup(opts))
   end
@@ -17,7 +17,7 @@ describe("codex.config", function()
       assert.equal("default", config.defaults.profile_identifier)
       assert.equal("default", config.defaults.profile_name)
       assert.is_true(config.defaults.auto_start)
-      assert.equal("codex", config.defaults.launch.cmd)
+      assert.equal("claude", config.defaults.launch.cmd)
       assert.same({}, config.defaults.launch.env)
       assert.is_nil(config.defaults.launch.cwd)
       assert.equal("auto", config.defaults.terminal.provider)
@@ -67,9 +67,9 @@ describe("codex.config", function()
       -- ========= [A]ssert  =========
       assert.equal("default", cfg_nil.profile_identifier)
       assert.equal("default", cfg_nil.profile_name)
-      assert.equal("codex", cfg_nil.launch.cmd)
+      assert.equal("claude", cfg_nil.launch.cmd)
       assert.equal("auto", cfg_nil.terminal.provider)
-      assert.equal("codex", cfg_empty.launch.cmd)
+      assert.equal("claude", cfg_empty.launch.cmd)
     end)
 
     it("merges default overrides and inherits into named profiles", function()
@@ -215,7 +215,7 @@ describe("codex.config", function()
       }
       local snapshot = vim.deepcopy(opts)
       resolve_profiles(opts)
-      assert.equal("codex", config.defaults.launch.cmd)
+      assert.equal("claude", config.defaults.launch.cmd)
       assert.same(snapshot, opts)
     end)
 
@@ -565,7 +565,7 @@ describe("codex.config", function()
                 ["<leader>ot"] = {
                   mode = { "n", "v" },
                   action = function() end,
-                  desc = "Codex: custom test action",
+                  desc = "Harness: custom test action",
                 },
               },
             },
@@ -674,10 +674,10 @@ describe("codex.config", function()
       assert.is_false(ok)
       assert.matches("launch.env keys must be non%-empty strings", err)
 
-      cfg = { launch = { env = { CODEX_TEST = true } } }
+      cfg = { launch = { env = { HARNESS_TEST = true } } }
       ok, err = pcall(resolve_default, { profiles = { default = cfg } })
       assert.is_false(ok)
-      assert.matches("launch.env.CODEX_TEST must be a string", err)
+      assert.matches("launch.env.HARNESS_TEST must be a string", err)
     end)
   end)
 end)

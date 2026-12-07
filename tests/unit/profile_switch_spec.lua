@@ -1,19 +1,19 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
-local builtin = require("codex.builtin")
-local harness = require("codex.enums.harness")
+local builtin = require("harness.builtin")
+local harness_enum = require("harness.enums.harness")
 local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
-describe("codex.init runtime launch profiles", function()
+describe("harness.init runtime launch profiles", function()
   local original_async
 
   before_each(function()
-    original_async = package.loaded["codex.internal.async"]
-    package.loaded["codex"] = nil
+    original_async = package.loaded["harness.internal.async"]
+    package.loaded["harness"] = nil
   end)
 
   after_each(function()
-    package.loaded["codex.internal.async"] = original_async
+    package.loaded["harness.internal.async"] = original_async
   end)
 
   local function run_all_scheduled(fake_vim)
@@ -30,7 +30,7 @@ describe("codex.init runtime launch profiles", function()
           work = { launch = { cmd = "codex --work" } },
         },
       })
-      local profiles = env.codex.profiles
+      local profiles = env.harness.profiles
       local configured = profiles.get_profiles()
       assert.same({ "default", "work" }, vim.fn.sort(vim.tbl_keys(configured)))
       assert.equal("default", configured.default.profile_identifier)
@@ -49,16 +49,16 @@ describe("codex.init runtime launch profiles", function()
     end)
 
     it("follows the registry across setup, deactivate, and re-setup", function()
-      local codex = require("codex")
-      local profiles = codex.profiles
+      local harness = require("harness")
+      local profiles = harness.profiles
       assert.same({}, profiles.get_profiles())
-      codex.setup({ profiles = { default = { auto_start = false }, work = {} } })
+      harness.setup({ profiles = { default = { auto_start = false }, work = {} } })
       assert.is_not_nil(profiles.get_profiles().work)
-      codex.deactivate()
+      harness.deactivate()
       assert.same({}, profiles.get_profiles())
-      codex.setup({ profiles = { default = { auto_start = false } } })
+      harness.setup({ profiles = { default = { auto_start = false } } })
       assert.same({ "default" }, vim.tbl_keys(profiles.get_profiles()))
-      codex.deactivate()
+      harness.deactivate()
     end)
   end)
 
@@ -69,9 +69,9 @@ describe("codex.init runtime launch profiles", function()
         _provider = nil,
       })
       -- Re-setup with truly omitted profiles
-      package.loaded["codex"] = nil
-      local codex = require("codex")
-      codex.setup({
+      package.loaded["harness"] = nil
+      local harness = require("harness")
+      harness.setup({
         _deps = {
           providers = env.providers,
           session_store = env.store,
@@ -82,18 +82,18 @@ describe("codex.init runtime launch profiles", function()
         },
       })
 
-      local cfg = codex.profiles.get_active()
+      local cfg = harness.profiles.get_active()
       assert.equal("default", cfg.profile_identifier)
       assert.equal("default", cfg.profile_name)
       assert.is_true(cfg.auto_start)
-      assert.equal("codex", cfg.launch.cmd)
+      assert.equal("claude", cfg.launch.cmd)
       assert.is_nil(cfg.launch.cwd)
       assert.same({}, cfg.launch.env)
     end)
 
     it("rejects explicit profiles missing required default", function()
-      local codex = require("codex")
-      local ok, err = pcall(codex.setup, {
+      local harness = require("harness")
+      local ok, err = pcall(harness.setup, {
         profiles = {
           work = { launch = { cwd = "/work" } },
         },
@@ -103,7 +103,7 @@ describe("codex.init runtime launch profiles", function()
     end)
 
     it("reports obsolete top-level options as unknown keys", function()
-      local codex = require("codex")
+      local harness = require("harness")
       for _, bad in ipairs({
         { launch = { cmd = "codex" } },
         { terminal = { provider = "native" } },
@@ -113,7 +113,7 @@ describe("codex.init runtime launch profiles", function()
         { auto_start = false },
         { cwd = "/tmp" },
       }) do
-        local ok, err = pcall(codex.setup, bad)
+        local ok, err = pcall(harness.setup, bad)
         assert.is_false(ok)
         assert.matches("unknown config key%(s%): " .. next(bad), err)
       end
@@ -155,24 +155,24 @@ describe("codex.init runtime launch profiles", function()
         },
       })
 
-      assert.equal("default", env.codex.profiles.get_active().profile_identifier)
+      assert.equal("default", env.harness.profiles.get_active().profile_identifier)
 
-      local ok1, err1 = env.codex.profiles.set_active("team/alpha-1")
+      local ok1, err1 = env.harness.profiles.set_active("team/alpha-1")
       assert.is_true(ok1)
       assert.is_nil(err1)
-      local cfg1 = env.codex.profiles.get_active()
+      local cfg1 = env.harness.profiles.get_active()
       assert.equal("team/alpha-1", cfg1.profile_identifier)
       assert.is_false(cfg1.auto_start)
       assert.same({ "codex", "--model", "base" }, cfg1.launch.cmd)
       assert.equal("/alpha", cfg1.launch.cwd)
-      assert.same({ BASE = "1", CODEX_TEST = "1", OVER = "alpha", EXTRA = "2" }, cfg1.launch.env)
+      assert.same({ BASE = "1", HARNESS_TEST = "1", OVER = "alpha", EXTRA = "2" }, cfg1.launch.env)
       assert.equal("hsplit", cfg1.terminal.provider_opts.native.window)
       assert.is_not_nil(cfg1.terminal.keymaps["<C-q>"])
 
-      local ok2, err2 = env.codex.profiles.set_active("plain:clean")
+      local ok2, err2 = env.harness.profiles.set_active("plain:clean")
       assert.is_true(ok2)
       assert.is_nil(err2)
-      local cfg2 = env.codex.profiles.get_active()
+      local cfg2 = env.harness.profiles.get_active()
       assert.equal("claude", cfg2.launch.cmd)
       assert.is_nil(cfg2.launch.cwd)
       assert.same({}, cfg2.launch.env)
@@ -194,38 +194,38 @@ describe("codex.init runtime launch profiles", function()
         },
       })
 
-      local ok, err = env.codex.profiles.set_active("work", {
+      local ok, err = env.harness.profiles.set_active("work", {
         cmd = "opencode",
         cwd = false,
         env = {},
       })
       assert.is_true(ok)
       assert.is_nil(err)
-      local cfg = env.codex.profiles.get_active()
+      local cfg = env.harness.profiles.get_active()
       assert.equal("opencode", cfg.launch.cmd)
       assert.is_nil(cfg.launch.cwd)
       assert.same({}, cfg.launch.env)
 
       -- Invalid/unknown profile leaves selected profile and config intact
-      local ok_bad, err_bad = env.codex.profiles.set_active("missing")
+      local ok_bad, err_bad = env.harness.profiles.set_active("missing")
       assert.is_false(ok_bad)
       assert.matches("unknown profile", err_bad)
-      assert.equal("work", env.codex.profiles.get_active().profile_identifier)
-      assert.equal("opencode", env.codex.profiles.get_active().launch.cmd)
+      assert.equal("work", env.harness.profiles.get_active().profile_identifier)
+      assert.equal("opencode", env.harness.profiles.get_active().launch.cmd)
 
-      local ok_invalid, err_invalid = env.codex.profiles.set_active("default", { cmd = "" })
+      local ok_invalid, err_invalid = env.harness.profiles.set_active("default", { cmd = "" })
       assert.is_false(ok_invalid)
       assert.is_string(err_invalid)
-      assert.equal("work", env.codex.profiles.get_active().profile_identifier)
-      assert.equal("opencode", env.codex.profiles.get_active().launch.cmd)
+      assert.equal("work", env.harness.profiles.get_active().profile_identifier)
+      assert.equal("opencode", env.harness.profiles.get_active().launch.cmd)
 
       -- Reselecting work without overrides restores its resolved base
-      local ok_reselect = env.codex.profiles.set_active("work")
+      local ok_reselect = env.harness.profiles.set_active("work")
       assert.is_true(ok_reselect)
-      local reset_cfg = env.codex.profiles.get_active()
+      local reset_cfg = env.harness.profiles.get_active()
       assert.same({ "codex", "--profile", "work" }, reset_cfg.launch.cmd)
       assert.equal("/work", reset_cfg.launch.cwd)
-      assert.same({ A = "1", B = "2", CODEX_TEST = "1" }, reset_cfg.launch.env)
+      assert.same({ A = "1", B = "2", HARNESS_TEST = "1" }, reset_cfg.launch.env)
     end)
 
     it(
@@ -241,7 +241,7 @@ describe("codex.init runtime launch profiles", function()
 
         -- Switch before initial scheduled auto_start runs -> stale default start ignored
         assert.equal(1, #env.fake_vim._scheduled)
-        local ok = env.codex.profiles.set_active("work")
+        local ok = env.harness.profiles.set_active("work")
         assert.is_true(ok)
         assert.equal(2, #env.fake_vim._scheduled)
 
@@ -254,11 +254,11 @@ describe("codex.init runtime launch profiles", function()
 
         -- Switching back to work while work is already running does not open again
         env.fake_vim._scheduled = {}
-        assert.is_true(env.codex.profiles.set_active("work"))
+        assert.is_true(env.harness.profiles.set_active("work"))
         run_all_scheduled(env.fake_vim)
         assert.equal(1, #env.provider.open_calls)
         env.fake_vim._scheduled = {}
-        assert.is_true(env.codex.profiles.set_active("manual"))
+        assert.is_true(env.harness.profiles.set_active("manual"))
         assert.equal(0, #env.fake_vim._scheduled)
       end
     )
@@ -266,9 +266,9 @@ describe("codex.init runtime launch profiles", function()
 
   describe("session isolation, exit, teardown, and deactivate", function()
     it("teardown_all is safe before setup", function()
-      local codex = require("codex")
-      codex.session.teardown_all()
-      assert.is_nil(codex.profiles.get_active())
+      local harness = require("harness")
+      harness.session.teardown_all()
+      assert.is_nil(harness.profiles.get_active())
     end)
 
     it(
@@ -277,20 +277,20 @@ describe("codex.init runtime launch profiles", function()
         local env = setup_with_deps({
           profiles = { default = { auto_start = false }, work = { auto_start = true } },
         })
-        env.codex.session.open(false)
-        assert.is_true(env.codex.profiles.set_active("work"))
+        env.harness.session.open(false)
+        assert.is_true(env.harness.profiles.set_active("work"))
         assert.equal(1, #env.fake_vim._scheduled)
-        env.codex.session.open(false)
+        env.harness.session.open(false)
 
-        env.codex.session.teardown_all()
-        env.codex.session.teardown_all()
+        env.harness.session.teardown_all()
+        env.harness.session.teardown_all()
         run_all_scheduled(env.fake_vim)
         assert.equal(2, #env.provider.close_calls)
         assert.equal(2, #env.provider.open_calls)
         assert.is_nil(env.store.get_active("default"))
         assert.is_nil(env.store.get_active("work"))
-        assert.equal("work", env.codex.profiles.get_active().profile_identifier)
-        env.codex.session.open(false)
+        assert.equal("work", env.harness.profiles.get_active().profile_identifier)
+        env.harness.session.open(false)
         assert.is_not_nil(env.store.get_active("work"))
       end
     )
@@ -303,21 +303,21 @@ describe("codex.init runtime launch profiles", function()
         },
       })
 
-      env.codex.session.open(false)
+      env.harness.session.open(false)
       local default_session = env.store.get_active("default")
       assert.is_not_nil(default_session)
 
-      assert.is_true(env.codex.profiles.set_active("work"))
-      assert.is_false(env.codex.session.is_running())
-      env.codex.session.open(false)
+      assert.is_true(env.harness.profiles.set_active("work"))
+      assert.is_false(env.harness.session.is_running())
+      env.harness.session.open(false)
       local work_session = env.store.get_active("work")
       assert.is_not_nil(work_session)
       assert.is_not.equal(default_session.id, work_session.id)
       assert.is_not.equal(default_session.handle, work_session.handle)
 
-      assert.is_true(env.codex.profiles.set_active("default"))
-      assert.is_true(env.codex.session.is_running())
-      env.codex.session.open(true)
+      assert.is_true(env.harness.profiles.set_active("default"))
+      assert.is_true(env.harness.session.is_running())
+      env.harness.session.open(true)
       assert.equal(2, #env.provider.open_calls)
       assert.equal(1, #env.provider.focus_calls)
       assert.equal(default_session.handle, env.provider.focus_calls[1])
@@ -343,10 +343,10 @@ describe("codex.init runtime launch profiles", function()
           },
         })
 
-        env.codex.session.open(false)
-        assert.is_true(env.codex.profiles.set_active("work"))
-        env.codex.session.open(false)
-        assert.is_true(env.codex.profiles.set_active("default"))
+        env.harness.session.open(false)
+        assert.is_true(env.harness.profiles.set_active("work"))
+        env.harness.session.open(false)
+        assert.is_true(env.harness.profiles.set_active("default"))
 
         -- Trigger work (inactive) process exit
         env.provider.on_exit_callbacks[2]()
@@ -360,7 +360,7 @@ describe("codex.init runtime launch profiles", function()
         assert.equal("Work Agent", close_events[1].config.profile_name)
         assert.is_nil(env.store.get_active("work"))
         assert.is_not_nil(env.store.get_active("default"))
-        assert.equal("default", env.codex.profiles.get_active().profile_identifier)
+        assert.equal("default", env.harness.profiles.get_active().profile_identifier)
       end
     )
 
@@ -378,14 +378,14 @@ describe("codex.init runtime launch profiles", function()
         },
       })
 
-      env.codex.session.open(false)
+      env.harness.session.open(false)
       local h1 = env.store.get_active("default").handle
-      assert.is_true(env.codex.profiles.set_active("work"))
-      env.codex.session.open(false)
+      assert.is_true(env.harness.profiles.set_active("work"))
+      env.harness.session.open(false)
       local h2 = env.store.get_active("work").handle
 
       -- Teardown while work is selected closes only work
-      env.codex.session.teardown()
+      env.harness.session.teardown()
       assert.equal(1, #env.provider.close_calls)
       assert.equal(h2, env.provider.close_calls[1])
       assert.is_nil(env.store.get_active("work"))
@@ -395,9 +395,9 @@ describe("codex.init runtime launch profiles", function()
       assert.equal("work", close_events[1].profile_name)
 
       -- Reopen work, then deactivate closes both without switching selection
-      env.codex.session.open(false)
+      env.harness.session.open(false)
       local h3 = env.store.get_active("work").handle
-      env.codex.deactivate()
+      env.harness.deactivate()
 
       assert.equal(3, #env.provider.close_calls)
       local closed_handles = {
@@ -407,10 +407,10 @@ describe("codex.init runtime launch profiles", function()
       assert.is_true(closed_handles[h1])
       assert.is_true(closed_handles[h3])
       assert.same({}, env.store.list())
-      assert.is_nil(env.codex.profiles.get_active())
+      assert.is_nil(env.harness.profiles.get_active())
     end)
 
-    it("ignores inactive profile terminal buffers when recording non-Codex focus", function()
+    it("ignores inactive profile terminal buffers when recording non-harness focus", function()
       local env = setup_with_deps({
         profiles = {
           default = { auto_start = false },
@@ -432,16 +432,16 @@ describe("codex.init runtime launch profiles", function()
       end
 
       -- Open default (win 11, buf 101)
-      env.codex.session.open(false)
+      env.harness.session.open(false)
       -- Switch to work and open work (win 12, buf 102)
-      assert.is_true(env.codex.profiles.set_active("work"))
-      env.codex.session.open(false)
+      assert.is_true(env.harness.profiles.set_active("work"))
+      env.harness.session.open(false)
 
       -- Enter default's terminal window (win 11, buf 101) while work is selected
       env.fake_vim._set_current_win(11)
       -- Focus work and then unfocus: should return to editor win 1 / buf 11, NOT default's terminal
-      env.codex.session.focus()
-      local ok, err = env.codex.session.unfocus()
+      env.harness.session.focus()
+      local ok, err = env.harness.session.unfocus()
       assert.is_true(ok)
       assert.is_nil(err)
       assert.equal(1, env.fake_vim._get_current_win())
@@ -467,19 +467,19 @@ describe("codex.init runtime launch profiles", function()
         return false
       end
 
-      env.codex.prompt_builder.add("queued message")
-      local ok = env.codex.prompt_builder.send()
+      env.harness.prompt_builder.add("queued message")
+      local ok = env.harness.prompt_builder.send()
       assert.is_true(ok)
       assert.equal(0, #env.provider.send_calls)
 
       -- Unsent draft added before switch must remain intact
-      env.codex.prompt_builder.add("still in builder")
+      env.harness.prompt_builder.add("still in builder")
 
-      assert.is_true(env.codex.profiles.set_active("work"))
-      assert.same({ "still in builder" }, env.codex.prompt_builder.peak())
+      assert.is_true(env.harness.profiles.set_active("work"))
+      assert.same({ "still in builder" }, env.harness.prompt_builder.peak())
 
       -- Even after switching back A -> B -> A and marking alive, old scheduled retries are stale
-      assert.is_true(env.codex.profiles.set_active("default"))
+      assert.is_true(env.harness.profiles.set_active("default"))
       env.provider.is_alive_fn = function()
         return true
       end
@@ -494,27 +494,27 @@ describe("codex.init runtime launch profiles", function()
           work = { auto_start = false },
         },
       })
-      env.codex.session.open(false)
+      env.harness.session.open(false)
 
       -- Case 1: A -> B -> A invalidates scheduled delayed Enter
-      env.codex.prompt_builder.add("hello")
-      assert.is_true(env.codex.prompt_builder.submit())
+      env.harness.prompt_builder.add("hello")
+      assert.is_true(env.harness.prompt_builder.submit())
       assert.equal(1, #env.provider.send_calls)
       assert.equal(1, #env.fake_vim._deferred)
 
-      assert.is_true(env.codex.profiles.set_active("work"))
-      assert.is_true(env.codex.profiles.set_active("default"))
+      assert.is_true(env.harness.profiles.set_active("work"))
+      assert.is_true(env.harness.profiles.set_active("default"))
       run_deferred(env.fake_vim, 2)
       assert.equal(0, #env.fake_vim._feedkeys_calls)
 
       -- Case 2: Replacing the session on the same profile invalidates scheduled delayed Enter
-      env.codex.prompt_builder.add("hello2")
-      assert.is_true(env.codex.prompt_builder.submit())
+      env.harness.prompt_builder.add("hello2")
+      assert.is_true(env.harness.prompt_builder.submit())
       assert.equal(2, #env.provider.send_calls)
       assert.equal(1, #env.fake_vim._deferred)
 
-      env.codex.session.teardown()
-      env.codex.session.open(false)
+      env.harness.session.teardown()
+      env.harness.session.open(false)
       run_deferred(env.fake_vim, 2)
       assert.equal(0, #env.fake_vim._feedkeys_calls)
     end)
@@ -522,18 +522,18 @@ describe("codex.init runtime launch profiles", function()
 
   it("drops delayed Enter when a focus callback switches profiles", function()
     local env = setup_with_deps({ profiles = { default = {}, work = {} } })
-    env.codex.session.open(false)
-    env.codex.prompt_builder.add("hello")
-    assert.is_true(env.codex.prompt_builder.submit())
+    env.harness.session.open(false)
+    env.harness.prompt_builder.add("hello")
+    assert.is_true(env.harness.prompt_builder.submit())
     assert.equal(1, #env.provider.send_calls)
 
     env.provider.focus_fn = function()
-      assert.is_true(env.codex.profiles.set_active("work"))
-      env.codex.session.open(false)
+      assert.is_true(env.harness.profiles.set_active("work"))
+      env.harness.session.open(false)
       return true
     end
     run_deferred(env.fake_vim, 5)
-    assert.equal("work", env.codex.profiles.get_active().profile_identifier)
+    assert.equal("work", env.harness.profiles.get_active().profile_identifier)
     assert.equal(0, #env.fake_vim._feedkeys_calls)
     assert.equal(1, #env.provider.send_calls)
   end)
@@ -565,18 +565,18 @@ describe("codex.init runtime launch profiles", function()
       assert.same({ "--continue" }, env.provider.open_calls[1].args)
 
       -- Explicit harness overrides inferred executable
-      env.codex.session.teardown()
-      local err2 = builtin.resume({ harness = harness.PI, last = true })
+      env.harness.session.teardown()
+      local err2 = builtin.resume({ harness = harness_enum.PI, last = true })
       assert.is_nil(err2)
       assert.same({ "--continue" }, env.provider.open_calls[2].args)
 
       -- Non-last without explicit opts.harness uses slash-command path with configured argv
-      package.loaded["codex.internal.async"] = env.fake_async
+      package.loaded["harness.internal.async"] = env.fake_async
       env.provider.get_bufnr_fn = function()
         return 77
       end
       env.fake_vim._set_buf_lines(77, { "> " })
-      assert.is_true(env.codex.profiles.set_active("opencode"))
+      assert.is_true(env.harness.profiles.set_active("opencode"))
       local err_slash = builtin.resume({ last = false })
       run_deferred(env.fake_vim, 3)
       assert.is_nil(err_slash)
@@ -586,13 +586,13 @@ describe("codex.init runtime launch profiles", function()
       assert.equal(1, #env.provider.send_calls)
       assert.equal("\27[200~/resume\27[201~", env.provider.send_calls[1].text)
 
-      -- Unknown basename falls back to Codex resume args
-      assert.is_true(env.codex.profiles.set_active("unknown"))
+      -- Unknown basename falls back to Claude resume args
+      assert.is_true(env.harness.profiles.set_active("unknown"))
       local err3 = builtin.resume({ last = true })
       assert.is_nil(err3)
       assert.equal(4, #env.provider.open_calls)
       assert.equal("/usr/bin/custom-agent", env.provider.open_calls[4].cmd)
-      assert.same({ "resume", "--last" }, env.provider.open_calls[4].args)
+      assert.same({ "--continue" }, env.provider.open_calls[4].args)
 
       -- Live session uses /resume slash command instead of spawning new process
       local err4 = builtin.resume({ last = true })

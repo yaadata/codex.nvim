@@ -23,7 +23,7 @@ end
 ---@return integer bufnr
 local function make_terminal_buffer(marker)
   local bufnr = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_var(bufnr, "codex_terminal", marker or {
+  vim.api.nvim_buf_set_var(bufnr, "harness_terminal", marker or {
     provider = "native",
     cmd = "codex",
     cwd = vim.fn.getcwd(),
@@ -61,12 +61,12 @@ local function show_in_hsplit(bufnr, height)
   return winid
 end
 
-describe("codex.session.is_visible", function()
+describe("harness.session.is_visible", function()
   local codex
 
   before_each(function()
-    package.loaded["codex"] = nil
-    codex = require("codex")
+    package.loaded["harness"] = nil
+    codex = require("harness")
     codex.setup({
       profiles = {
         default = {
@@ -79,11 +79,11 @@ describe("codex.session.is_visible", function()
 
   after_each(function()
     codex.deactivate()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
     vim.cmd("silent! only")
     vim.cmd("silent! tabonly")
     for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-      local ok, marker = pcall(vim.api.nvim_buf_get_var, bufnr, "codex_terminal")
+      local ok, marker = pcall(vim.api.nvim_buf_get_var, bufnr, "harness_terminal")
       if ok and marker and vim.api.nvim_buf_is_valid(bufnr) then
         vim.api.nvim_buf_delete(bufnr, { force = true })
       end
@@ -174,8 +174,8 @@ describe("codex.session.is_visible", function()
     -- ========= [A]rrange =========
     show_in_vsplit(make_terminal_buffer(), 12)
     codex.deactivate()
-    package.loaded["codex"] = nil
-    codex = require("codex")
+    package.loaded["harness"] = nil
+    codex = require("harness")
 
     -- ========= [A]ct     =========
     local visible = codex.session.is_visible()
@@ -185,12 +185,12 @@ describe("codex.session.is_visible", function()
   end)
 end)
 
-describe("codex.session.restore", function()
+describe("harness.session.restore", function()
   local codex
 
   before_each(function()
-    package.loaded["codex"] = nil
-    codex = require("codex")
+    package.loaded["harness"] = nil
+    codex = require("harness")
     codex.setup({
       profiles = {
         default = {
@@ -213,10 +213,10 @@ describe("codex.session.restore", function()
 
   after_each(function()
     codex.deactivate()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
     vim.cmd("silent! only")
     for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-      local ok, marker = pcall(vim.api.nvim_buf_get_var, bufnr, "codex_terminal")
+      local ok, marker = pcall(vim.api.nvim_buf_get_var, bufnr, "harness_terminal")
       if ok and marker and vim.api.nvim_buf_is_valid(bufnr) then
         vim.api.nvim_buf_delete(bufnr, { force = true })
       end
@@ -379,8 +379,8 @@ describe("codex.session.restore", function()
     -- ========= [A]rrange =========
     local winid = show_in_vsplit(make_terminal_buffer(), 12)
     codex.deactivate()
-    package.loaded["codex"] = nil
-    codex = require("codex")
+    package.loaded["harness"] = nil
+    codex = require("harness")
 
     -- ========= [A]ct     =========
     codex.session.restore()

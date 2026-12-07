@@ -1,4 +1,4 @@
-local selection = require("codex.internal.context.selection")
+local selection = require("harness.internal.context.selection")
 
 local function make_fake_vim_api(overrides)
   overrides = overrides or {}
@@ -6,7 +6,7 @@ local function make_fake_vim_api(overrides)
   local bufnr = overrides.bufnr or 10
   local filepath = overrides.filepath
   if filepath == nil then
-    filepath = "lua/codex/init.lua"
+    filepath = "lua/harness/init.lua"
   end
 
   local marks = overrides.marks or { ["<"] = { 2, 0 }, [">"] = { 4, 0 } }
@@ -19,7 +19,7 @@ local function make_fake_vim_api(overrides)
       "line 5",
     }
   local filetype = overrides.filetype or "lua"
-  local relative_path = overrides.relative_path or "lua/codex/init.lua"
+  local relative_path = overrides.relative_path or "lua/harness/init.lua"
   local visual_mode = overrides.visual_mode
   local fs_stat = overrides.fs_stat
   local buf_valid = overrides.buf_valid
@@ -80,7 +80,7 @@ local function make_fake_vim_api(overrides)
   return vim_api
 end
 
-describe("codex.internal.context.selection", function()
+describe("harness.internal.context.selection", function()
   it("returns current buffer filepath as relative ACP path", function()
     -- ========= [A]rrange =========
     local vim_api = make_fake_vim_api()
@@ -89,7 +89,7 @@ describe("codex.internal.context.selection", function()
     local filepath = selection.get_current_buffer_filepath(vim_api)
 
     -- ========= [A]ssert  =========
-    assert.equal("lua/codex/init.lua", filepath)
+    assert.equal("lua/harness/init.lua", filepath)
   end)
 
   it("returns error when target buffer is invalid", function()
@@ -139,14 +139,14 @@ describe("codex.internal.context.selection", function()
     -- ========= [A]rrange =========
     local vim_api = make_fake_vim_api({
       fs_stat = function(path)
-        if path == "lua/codex" then
+        if path == "lua/harness" then
           return { type = "directory" }
         end
         return { type = "file", path = path }
       end,
     })
     local opts = {
-      path = "lua/codex",
+      path = "lua/harness",
     }
 
     -- ========= [A]ct     =========
@@ -184,7 +184,7 @@ describe("codex.internal.context.selection", function()
     local spec = selection.get_visual_selection(vim_api, opts)
 
     -- ========= [A]ssert  =========
-    assert.equal("lua/codex/init.lua", spec.filepath)
+    assert.equal("lua/harness/init.lua", spec.filepath)
     assert.equal(2, spec.start_line)
     assert.equal(4, spec.end_line)
     assert.equal("lua", spec.filetype)
@@ -288,7 +288,7 @@ describe("codex.internal.context.selection", function()
   it("returns error when buffer path is not a regular file", function()
     -- ========= [A]rrange =========
     local vim_api = make_fake_vim_api({
-      filepath = "lua/codex",
+      filepath = "lua/harness",
       fs_stat = function()
         return { type = "directory" }
       end,
@@ -386,7 +386,7 @@ describe("codex.internal.context.selection", function()
     local spec = selection.get_visual_selection(vim_api)
 
     -- ========= [A]ssert  =========
-    assert.equal("lua/codex/init.lua", spec.filepath)
+    assert.equal("lua/harness/init.lua", spec.filepath)
     assert.equal(2, spec.start_line)
     assert.equal(4, spec.end_line)
     assert.equal("lua", spec.filetype)

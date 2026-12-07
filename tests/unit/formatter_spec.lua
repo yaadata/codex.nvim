@@ -1,6 +1,6 @@
-local formatter = require("codex.internal.context.formatter")
+local formatter = require("harness.internal.context.formatter")
 
-describe("codex.internal.context.formatter", function()
+describe("harness.internal.context.formatter", function()
   describe("format_selection", function()
     it("formats multi-line content with metadata and fence", function()
       -- ========= [A]rrange =========
@@ -128,13 +128,13 @@ describe("codex.internal.context.formatter", function()
   describe("format_buffer_ref", function()
     it("formats ACP buffer reference without line metadata", function()
       -- ========= [A]rrange =========
-      local filepath = "lua/codex/init.lua"
+      local filepath = "lua/harness/init.lua"
 
       -- ========= [A]ct     =========
       local result = formatter.format_buffer_ref(filepath)
 
       -- ========= [A]ssert  =========
-      assert.equal("@lua/codex/init.lua ", result)
+      assert.equal("@lua/harness/init.lua ", result)
     end)
   end)
 end)

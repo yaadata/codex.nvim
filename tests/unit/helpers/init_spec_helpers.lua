@@ -1,8 +1,8 @@
-local make_session_store = require("codex.internal.state.session_store").new
+local make_session_store = require("harness.internal.state.session_store").new
 
 ---@return tests.InitSpecProvider
 local function make_provider(vim_obj)
-  ---@class tests.InitSpecProvider: codex.Provider
+  ---@class tests.InitSpecProvider: harness.Provider
   local provider = {
     open_calls = {},
     close_calls = {},
@@ -168,7 +168,7 @@ end
 
 ---@return tests.InitSpecLogger
 local function make_logger()
-  ---@class tests.InitSpecLogger: codex.Logger
+  ---@class tests.InitSpecLogger: harness.Logger
   local logger = {
     set_levels = {},
     set_verboses = {},
@@ -242,7 +242,7 @@ end
 
 ---@return tests.InitSpecFormatter
 local function make_formatter()
-  ---@class tests.InitSpecFormatter: codex.Formatter
+  ---@class tests.InitSpecFormatter: harness.Formatter
   local formatter = {
     selection_specs = {},
     selection_payload = "[selection]\n",
@@ -265,7 +265,7 @@ end
 
 ---@return tests.InitSpecSelection
 local function make_selection()
-  ---@class tests.InitSpecSelection: codex.Selection
+  ---@class tests.InitSpecSelection: harness.Selection
   local selection = {
     calls = {},
     buffer_calls = {},
@@ -666,9 +666,9 @@ local function make_fake_async(runtime)
 end
 
 ---@class tests.InitSpecEnv
----@field codex codex.Api
+---@field harness harness.Api
 ---@field provider tests.InitSpecProvider
----@field store codex.SessionStore
+---@field store harness.SessionStore
 ---@field logger tests.InitSpecLogger
 ---@field fake_vim tests.InitSpecVim
 ---@field fake_async table
@@ -677,7 +677,7 @@ end
 ---@field providers tests.InitSpecProviders
 ---@return tests.InitSpecEnv
 local function setup_with_deps(overrides)
-  package.loaded["codex"] = nil
+  package.loaded["harness"] = nil
 
   overrides = overrides or {}
 
@@ -696,15 +696,15 @@ local function setup_with_deps(overrides)
     overrides._provider(provider, fake_vim, store, logger)
   end
 
-  ---@class tests.InitSpecProviders: codex.Providers
+  ---@class tests.InitSpecProviders: harness.Providers
   local providers = { resolve_calls = {} }
   function providers.resolve(name)
     table.insert(providers.resolve_calls, name)
     return provider, "native"
   end
 
-  ---@type codex.Api
-  local codex = require("codex")
+  ---@type harness.Api
+  local harness = require("harness")
   local dep_overrides = overrides._deps
   local setup_overrides = {}
   for key, value in pairs(overrides) do
@@ -730,18 +730,18 @@ local function setup_with_deps(overrides)
     profiles = {
       default = {
         launch = {
-          cmd = { "codex-test", "--flag" },
-          env = { CODEX_TEST = "1" },
+          cmd = { "harness-test", "--flag" },
+          env = { HARNESS_TEST = "1" },
         },
         terminal = { provider = "native" },
       },
     },
   }, setup_overrides)
   setup_opts._deps = deps
-  codex.setup(setup_opts)
+  harness.setup(setup_opts)
 
   return {
-    codex = codex,
+    harness = harness,
     provider = provider,
     store = store,
     logger = logger,

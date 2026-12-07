@@ -1,23 +1,23 @@
-local registry = require("codex.internal.providers")
+local registry = require("harness.internal.providers")
 
 local function with_stubbed_provider_modules(stubs, run)
-  local original_snacks = package.loaded["codex.internal.providers.snacks"]
-  local original_native = package.loaded["codex.internal.providers.native"]
+  local original_snacks = package.loaded["harness.internal.providers.snacks"]
+  local original_native = package.loaded["harness.internal.providers.native"]
 
-  package.loaded["codex.internal.providers.snacks"] = stubs.snacks
-  package.loaded["codex.internal.providers.native"] = stubs.native
+  package.loaded["harness.internal.providers.snacks"] = stubs.snacks
+  package.loaded["harness.internal.providers.native"] = stubs.native
 
   local ok, err = pcall(run)
 
-  package.loaded["codex.internal.providers.snacks"] = original_snacks
-  package.loaded["codex.internal.providers.native"] = original_native
+  package.loaded["harness.internal.providers.snacks"] = original_snacks
+  package.loaded["harness.internal.providers.native"] = original_native
 
   if not ok then
     error(err)
   end
 end
 
-describe("codex.internal.providers registry", function()
+describe("harness.internal.providers registry", function()
   before_each(function()
     registry.reset()
   end)

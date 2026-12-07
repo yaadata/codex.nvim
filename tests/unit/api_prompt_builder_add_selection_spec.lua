@@ -3,9 +3,9 @@ local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 local CTRL_V = string.char(22)
 
-describe("codex.init public api prompt_builder.add_selection", function()
+describe("harness.init public api prompt_builder.add_selection", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("prompt_builder.add_selection buffers message and sends the visual payload", function()
@@ -13,8 +13,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
     -- ========= [A]ssert  =========
     assert.is_true(ok)
     assert.equal(1, #env.provider.open_calls)
@@ -37,8 +37,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     end
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -55,8 +55,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     })
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -66,7 +66,7 @@ describe("codex.init public api prompt_builder.add_selection", function()
 
   it("prompt_builder.add_selection wraps real formatter output in bracketed paste", function()
     -- ========= [A]rrange =========
-    local real_formatter = require("codex.internal.context.formatter")
+    local real_formatter = require("harness.internal.context.formatter")
     local env = setup_with_deps({
       _deps = {
         formatter = real_formatter,
@@ -81,8 +81,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     }
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
     local expected_payload = real_formatter.format_selection(env.selection.result)
 
     -- ========= [A]ssert  =========
@@ -107,8 +107,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     end
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -139,8 +139,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     end
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -169,8 +169,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     end
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -189,8 +189,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     env.selection.err = "no visual selection range found"
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    local ok, err = env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -210,8 +210,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
       env.selection.err = env.selection.errors.INVALID_FILEPATH
 
       -- ========= [A]ct     =========
-      local ok, err = env.codex.prompt_builder.add_selection()
-      env.codex.prompt_builder.send()
+      local ok, err = env.harness.prompt_builder.add_selection()
+      env.harness.prompt_builder.send()
 
       -- ========= [A]ssert  =========
       assert.is_false(ok)
@@ -239,8 +239,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
       env.fake_vim._set_buf_cursor(1, 0, 10, 4)
 
       -- ========= [A]ct     =========
-      env.codex.prompt_builder.add_selection({ line1 = 3, line2 = 5 })
-      env.codex.prompt_builder.send()
+      env.harness.prompt_builder.add_selection({ line1 = 3, line2 = 5 })
+      env.harness.prompt_builder.send()
 
       -- ========= [A]ssert  =========
       assert.same({ line1 = 3, line2 = 5 }, env.selection.calls[1].opts)
@@ -261,8 +261,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
       env.fake_vim._set_buf_cursor(1, 0, 7, 9)
 
       -- ========= [A]ct     =========
-      env.codex.prompt_builder.add_selection()
-      env.codex.prompt_builder.send()
+      env.harness.prompt_builder.add_selection()
+      env.harness.prompt_builder.send()
 
       -- ========= [A]ssert  =========
       assert.same({
@@ -287,8 +287,8 @@ describe("codex.init public api prompt_builder.add_selection", function()
     env.fake_vim._set_buf_cursor(1, 0, 9, 12)
 
     -- ========= [A]ct     =========
-    env.codex.prompt_builder.add_selection()
-    env.codex.prompt_builder.send()
+    env.harness.prompt_builder.add_selection()
+    env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.same({

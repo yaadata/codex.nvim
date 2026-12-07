@@ -1,19 +1,19 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
 local setup_with_deps = helpers.setup_with_deps
 
-describe("codex.init public api prompt_builder.submit", function()
+describe("harness.init public api prompt_builder.submit", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("submits Enter on the active session via feedkeys", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local active_handle = env.store.get_active().handle
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.submit()
+    local ok, err = env.harness.prompt_builder.submit()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -34,11 +34,11 @@ describe("codex.init public api prompt_builder.submit", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.submit()
+    local ok, err = env.harness.prompt_builder.submit()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no active Codex session", err)
+    assert.equal("no active harness session", err)
     assert.equal(0, #env.provider.focus_calls)
     assert.equal(0, #env.fake_vim._replace_termcodes_calls)
     assert.equal(0, #env.fake_vim._feedkeys_calls)
@@ -48,15 +48,15 @@ describe("codex.init public api prompt_builder.submit", function()
   it("returns false when the active session handle is stale", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.store.get_active().handle.alive = false
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.submit()
+    local ok, err = env.harness.prompt_builder.submit()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no active Codex session", err)
+    assert.equal("no active harness session", err)
     assert.equal(0, #env.fake_vim._replace_termcodes_calls)
     assert.equal(0, #env.fake_vim._feedkeys_calls)
     assert.equal(0, #env.provider.send_calls)
@@ -65,14 +65,14 @@ describe("codex.init public api prompt_builder.submit", function()
   it("falls back to channel send when feedkeys throws", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local active_handle = env.store.get_active().handle
     env.fake_vim.api.nvim_feedkeys = function()
       error("feedkeys boom")
     end
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.submit()
+    local ok, err = env.harness.prompt_builder.submit()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -90,7 +90,7 @@ describe("codex.init public api prompt_builder.submit", function()
   it("returns provider send errors from the channel fallback", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.fake_vim.api.nvim_feedkeys = function()
       error("feedkeys boom")
     end
@@ -98,7 +98,7 @@ describe("codex.init public api prompt_builder.submit", function()
     env.provider.send_err = "boom"
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.submit()
+    local ok, err = env.harness.prompt_builder.submit()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)

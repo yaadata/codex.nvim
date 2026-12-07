@@ -1,9 +1,9 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
 local setup_with_deps = helpers.setup_with_deps
 
-describe("codex.init public api prompt_builder.add_file", function()
+describe("harness.init public api prompt_builder.add_file", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("add_file formats and sends the file payload", function()
@@ -11,8 +11,8 @@ describe("codex.init public api prompt_builder.add_file", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    local ok = env.codex.prompt_builder.add_file()
-    env.codex.prompt_builder.send()
+    local ok = env.harness.prompt_builder.add_file()
+    env.harness.prompt_builder.send()
     -- ========= [A]ssert  =========
     assert.is_true(ok)
     assert.equal(1, #env.provider.open_calls)
@@ -32,7 +32,7 @@ describe("codex.init public api prompt_builder.add_file", function()
     env.selection.buffer_err = env.selection.errors.INVALID_FILEPATH
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.add_file()
+    local ok, err = env.harness.prompt_builder.add_file()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -51,7 +51,7 @@ describe("codex.init public api prompt_builder.add_file", function()
     env.selection.buffer_err = env.selection.errors.NO_FILEPATH
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.add_file()
+    local ok, err = env.harness.prompt_builder.add_file()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -67,7 +67,7 @@ describe("codex.init public api prompt_builder.add_file", function()
     env.selection.buffer_err = env.selection.errors.BUFFER_NOT_FOUND
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.prompt_builder.add_file()
+    local ok, err = env.harness.prompt_builder.add_file()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -82,7 +82,7 @@ describe("codex.init public api prompt_builder.add_file", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    env.codex.prompt_builder.add_file({ bufnr = 42 })
+    env.harness.prompt_builder.add_file({ bufnr = 42 })
 
     -- ========= [A]ssert  =========
     assert.same({ bufnr = 42 }, env.selection.buffer_calls[1].opts)
@@ -93,7 +93,7 @@ describe("codex.init public api prompt_builder.add_file", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    env.codex.prompt_builder.add_file({ path = "/tmp/example.lua" })
+    env.harness.prompt_builder.add_file({ path = "/tmp/example.lua" })
 
     -- ========= [A]ssert  =========
     assert.same({ path = "/tmp/example.lua" }, env.selection.buffer_calls[1].opts)
@@ -104,7 +104,7 @@ describe("codex.init public api prompt_builder.add_file", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    env.codex.prompt_builder.add_file({ bufnr = 42, path = "/tmp/example.lua" })
+    env.harness.prompt_builder.add_file({ bufnr = 42, path = "/tmp/example.lua" })
 
     -- ========= [A]ssert  =========
     assert.same({ bufnr = 42, path = "/tmp/example.lua" }, env.selection.buffer_calls[1].opts)

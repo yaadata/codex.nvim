@@ -1,25 +1,25 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
-local builtin = require("codex.builtin")
-local harness = require("codex.enums.harness")
+local builtin = require("harness.builtin")
+local harness = require("harness.enums.harness")
 local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
-describe("codex.builtin.resume", function()
+describe("harness.builtin.resume", function()
   local original_async
 
   before_each(function()
-    original_async = package.loaded["codex.internal.async"]
-    package.loaded["codex"] = nil
+    original_async = package.loaded["harness.internal.async"]
+    package.loaded["harness"] = nil
   end)
 
   after_each(function()
-    package.loaded["codex.internal.async"] = original_async
+    package.loaded["harness.internal.async"] = original_async
   end)
 
   local function setup_terminal(overrides)
     local env = setup_with_deps(overrides)
-    package.loaded["codex.internal.async"] = env.fake_async
-    env.codex.session.open(false)
+    package.loaded["harness.internal.async"] = env.fake_async
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end
@@ -104,7 +104,7 @@ describe("codex.builtin.resume", function()
           return {
             {
               handle = { id = "restored", alive = true, bufnr = 77, winid = 7 },
-              cmd = "codex-test",
+              cmd = "harness-test",
               cwd = "/restored",
               bufnr = 77,
               winid = 7,
@@ -114,7 +114,7 @@ describe("codex.builtin.resume", function()
       end,
     })
 
-    package.loaded["codex.internal.async"] = env.fake_async
+    package.loaded["harness.internal.async"] = env.fake_async
 
     -- ========= [A]ct     =========
     local err, extra = builtin.resume({ harness = harness.OPENCODE })
@@ -185,7 +185,7 @@ describe("codex.builtin.resume", function()
           },
         },
       })
-      package.loaded["codex.internal.async"] = env.fake_async
+      package.loaded["harness.internal.async"] = env.fake_async
       local ready = false
       env.provider.is_ready_fn = function()
         return ready

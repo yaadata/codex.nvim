@@ -6,7 +6,7 @@ vim.opt.rtp:prepend(plugin_root)
 
 local function resolve_plenary_path(root)
   local candidates = {
-    vim.env.CODEX_PLENARY_PATH,
+    vim.env.HARNESS_PLENARY_PATH,
     root .. "/.deps/plenary.nvim",
     vim.fn.expand("~/.local/share/nvim/lazy/plenary.nvim"),
   }
@@ -23,7 +23,7 @@ end
 local plenary_path = resolve_plenary_path(plugin_root)
 if not plenary_path then
   error(
-    "codex.nvim tests: plenary.nvim not found. Set CODEX_PLENARY_PATH or clone to .deps/plenary.nvim"
+    "harness.nvim tests: plenary.nvim not found. Set HARNESS_PLENARY_PATH or clone to .deps/plenary.nvim"
   )
 end
 vim.opt.rtp:prepend(plenary_path)

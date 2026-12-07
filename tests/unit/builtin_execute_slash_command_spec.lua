@@ -1,21 +1,21 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
-local builtin = require("codex.builtin")
+local builtin = require("harness.builtin")
 local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
-describe("codex.builtin execute_slash_command", function()
+describe("harness.builtin execute_slash_command", function()
   local original_async
   local original_setreg
   local original_notify
   before_each(function()
-    original_async = package.loaded["codex.internal.async"]
+    original_async = package.loaded["harness.internal.async"]
     original_setreg = vim.fn.setreg
     original_notify = vim.notify
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   after_each(function()
-    package.loaded["codex.internal.async"] = original_async
+    package.loaded["harness.internal.async"] = original_async
     vim.fn.setreg = original_setreg
     vim.notify = original_notify
   end)
@@ -54,10 +54,10 @@ describe("codex.builtin execute_slash_command", function()
 
   local function setup_terminal(lines, overrides)
     local env = setup_with_deps(overrides)
-    package.loaded["codex.internal.async"] = env.fake_async
+    package.loaded["harness.internal.async"] = env.fake_async
     vim.fn.setreg = env.fake_vim.fn.setreg
     vim.notify = env.fake_vim.notify
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end
@@ -156,7 +156,7 @@ describe("codex.builtin execute_slash_command", function()
   it("starts a session and submits the command when no session is running", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps({ profiles = { default = { auto_start = false } } })
-    package.loaded["codex.internal.async"] = env.fake_async
+    package.loaded["harness.internal.async"] = env.fake_async
     vim.fn.setreg = env.fake_vim.fn.setreg
 
     -- ========= [A]ct     =========
@@ -195,7 +195,7 @@ describe("codex.builtin execute_slash_command", function()
       "asdf",
       "```lua",
       'vim.api.nvim_create_user_command("CodexCompact", function()',
-      'local builtin = require("codex.builtin")',
+      'local builtin = require("harness.builtin")',
       'builtin.execute_slash_command({ command = "compact" })',
       "end, {",
       'desc = "Run Codex /compact in the active session",',
@@ -232,7 +232,7 @@ describe("codex.builtin execute_slash_command", function()
 
   it("preserves the queued builder and skips dispatch when clearing input fails", function()
     local env = setup_terminal({ "> draft" })
-    env.codex.prompt_builder.add("queued draft")
+    env.harness.prompt_builder.add("queued draft")
     env.provider.send_ok = false
     env.provider.send_err = "clear failed"
 
@@ -243,7 +243,7 @@ describe("codex.builtin execute_slash_command", function()
     assert.equal(1, #env.fake_vim._notify_calls)
     assert.matches("clear failed", env.fake_vim._notify_calls[1].msg, 1, true)
     assert_saved_draft(env, "draft")
-    assert.same({ "/review", "queued draft" }, env.codex.prompt_builder.peak())
+    assert.same({ "/review", "queued draft" }, env.harness.prompt_builder.peak())
     assert.equal(1, #env.provider.send_calls)
     assert.equal("<termcoded:<C-c>>", env.provider.send_calls[1].text)
     assert.equal(0, #env.fake_vim._deferred)
@@ -275,14 +275,14 @@ describe("codex.builtin execute_slash_command", function()
   it("dispatches when prompt line has no typed input", function()
     local env = setup_terminal()
 
-    env.codex.prompt_builder.add("queued draft")
+    env.harness.prompt_builder.add("queued draft")
     local err = builtin.execute_slash_command({ command = "compact" })
 
     assert.is_nil(err)
     assert.equal(0, #env.fake_vim._setreg_calls)
     assert.equal(0, #env.logger.warns)
     assert_dispatch(env, "compact")
-    assert.same({ "queued draft" }, env.codex.prompt_builder.peak())
+    assert.same({ "queued draft" }, env.harness.prompt_builder.peak())
     assert.equal(0, #env.fake_vim._deferred)
   end)
 
@@ -302,23 +302,23 @@ describe("codex.builtin execute_slash_command", function()
 
   it("saves the terminal draft without restoring it and restores the queued builder", function()
     local env = setup_terminal({ "> draft instructions" })
-    assert.is_true(env.codex.prompt_builder.add("queued draft"))
+    assert.is_true(env.harness.prompt_builder.add("queued draft"))
 
     local err = builtin.execute_slash_command({ command = "review" })
 
     assert.is_nil(err)
     assert_saved_draft(env, "draft instructions")
-    assert.same({ "/review" }, env.codex.prompt_builder.peak())
+    assert.same({ "/review" }, env.harness.prompt_builder.peak())
     assert_dispatch(env, "review", true)
-    assert.same({ "queued draft" }, env.codex.prompt_builder.peak())
+    assert.same({ "queued draft" }, env.harness.prompt_builder.peak())
     assert.equal(0, #env.logger.warns)
   end)
   it(
     "reports a failed command send and restores the builder without restoring terminal input",
     function()
       local env = setup_terminal({ "> draft" })
-      env.codex.prompt_builder.add("queued draft")
-      env.codex.prompt_builder.submit = function()
+      env.harness.prompt_builder.add("queued draft")
+      env.harness.prompt_builder.submit = function()
         return false, "command send failed"
       end
 
@@ -329,13 +329,13 @@ describe("codex.builtin execute_slash_command", function()
       assert.equal(vim.log.levels.ERROR, env.fake_vim._notify_calls[1].level)
       assert.matches("command send failed", env.fake_vim._notify_calls[1].msg, 1, true)
       assert.equal(0, #env.fake_vim._deferred)
-      assert.same({ "/review", "queued draft" }, env.codex.prompt_builder.peak())
+      assert.same({ "/review", "queued draft" }, env.harness.prompt_builder.peak())
     end
   )
 
   it("reports a failed command delivery and restores the queued builder", function()
     local env = setup_terminal()
-    env.codex.prompt_builder.add("queued draft")
+    env.harness.prompt_builder.add("queued draft")
     env.provider.send_ok = false
     env.provider.send_err = "command delivery failed"
 
@@ -347,6 +347,6 @@ describe("codex.builtin execute_slash_command", function()
     assert.matches("command delivery failed", env.fake_vim._notify_calls[1].msg, 1, true)
     assert.equal(0, #env.fake_vim._deferred)
     assert.equal(0, #env.fake_vim._feedkeys_calls)
-    assert.same({ "queued draft" }, env.codex.prompt_builder.peak())
+    assert.same({ "queued draft" }, env.harness.prompt_builder.peak())
   end)
 end)

@@ -1,27 +1,27 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
 local setup_with_deps = helpers.setup_with_deps
 
-describe("codex.init public api input.copy", function()
+describe("harness.init public api input.copy", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("requires setup before input.copy", function()
     -- ========= [A]rrange =========
-    local codex = require("codex")
+    local harness = require("harness")
 
     -- ========= [A]ct     =========
-    local ok, err = pcall(codex.input.copy)
+    local ok, err = pcall(harness.input.copy)
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.matches("codex%.nvim: call require%('codex'%).setup%(%)" .. " first", err)
+    assert.matches("harness%.nvim: call require%('harness'%).setup%(%)" .. " first", err)
   end)
 
   it("copies single-line prompt input to the unnamed register", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     local active_handle = env.store.get_active().handle
     env.provider.get_bufnr_fn = function()
       return 77
@@ -29,7 +29,7 @@ describe("codex.init public api input.copy", function()
     env.fake_vim._set_buf_lines(77, { "> draft instructions" })
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -46,7 +46,7 @@ describe("codex.init public api input.copy", function()
   it("copies multiline prompt input with normalized continuation gutters", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end
@@ -58,7 +58,7 @@ describe("codex.init public api input.copy", function()
     env.fake_vim._set_buf_cursor(77, 1701, 3, 12)
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_true(ok)
@@ -73,40 +73,40 @@ describe("codex.init public api input.copy", function()
     local env = setup_with_deps()
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no active Codex session", err)
+    assert.equal("no active harness session", err)
     assert.equal(0, #env.fake_vim._setreg_calls)
   end)
 
   it("returns false when the active session handle is stale", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.store.get_active().handle.alive = false
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
-    assert.equal("no active Codex session", err)
+    assert.equal("no active harness session", err)
     assert.equal(0, #env.fake_vim._setreg_calls)
   end)
 
   it("returns false when there is no prompt input to copy", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end
     env.fake_vim._set_buf_lines(77, { "> " })
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -117,7 +117,7 @@ describe("codex.init public api input.copy", function()
   it("returns false when prompt input capture is uncertain", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end
@@ -125,7 +125,7 @@ describe("codex.init public api input.copy", function()
     env.fake_vim._set_buf_cursor(77, 1702, 1, 0)
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -136,13 +136,13 @@ describe("codex.init public api input.copy", function()
   it("returns false when prompt buffer is unavailable", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return nil
     end
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)
@@ -153,7 +153,7 @@ describe("codex.init public api input.copy", function()
   it("returns false when unnamed register copy fails", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
     end
@@ -163,7 +163,7 @@ describe("codex.init public api input.copy", function()
     end
 
     -- ========= [A]ct     =========
-    local ok, err = env.codex.input.copy()
+    local ok, err = env.harness.input.copy()
 
     -- ========= [A]ssert  =========
     assert.is_false(ok)

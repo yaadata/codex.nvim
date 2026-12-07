@@ -1,6 +1,6 @@
-local builtins = require("codex.builtin").keymaps
+local builtins = require("harness.builtin").keymaps
 
-describe("codex profile global keymaps (real Neovim)", function()
+describe("harness profile global keymaps (real Neovim)", function()
   local original_mapleader
   local stub_provider
   local stub_providers
@@ -41,7 +41,7 @@ describe("codex profile global keymaps (real Neovim)", function()
       open = function(_, _, _, config)
         local bufnr = vim.api.nvim_create_buf(false, true)
         table.insert(created_bufs, bufnr)
-        require("codex.internal.nvim.keymaps").apply_terminal(
+        require("harness.internal.nvim.keymaps").apply_terminal(
           bufnr,
           config.terminal.keymaps,
           config.profile_identifier
@@ -81,7 +81,7 @@ describe("codex profile global keymaps (real Neovim)", function()
     original_mapleader = vim.g.mapleader
     vim.g.mapleader = " "
     created_bufs = {}
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
     stub_provider = make_provider()
     stub_providers = {
       resolve = function()
@@ -91,9 +91,9 @@ describe("codex profile global keymaps (real Neovim)", function()
   end)
 
   after_each(function()
-    local codex = package.loaded["codex"]
-    if codex and type(codex.deactivate) == "function" then
-      pcall(codex.deactivate)
+    local harness = package.loaded["harness"]
+    if harness and type(harness.deactivate) == "function" then
+      pcall(harness.deactivate)
     end
     for _, mode in ipairs({ "n", "x", "s", "o", "i", "c", "t" }) do
       for _, lhs in ipairs({
@@ -114,13 +114,13 @@ describe("codex profile global keymaps (real Neovim)", function()
       end
     end
     vim.g.mapleader = original_mapleader
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("removes all outgoing owned slots and swaps overlapping slots across profiles", function()
     local calls = {}
-    local codex = require("codex")
-    codex.setup({
+    local harness = require("harness")
+    harness.setup({
       profiles = {
         default = {
           auto_start = false,
@@ -167,7 +167,7 @@ describe("codex profile global keymaps (real Neovim)", function()
     assert.equal("Default B", find_global_map("n", "<leader>kb").desc)
     assert.is_nil(find_global_map("n", "<leader>kc"))
 
-    local ok, err = codex.profiles.set_active("work")
+    local ok, err = harness.profiles.set_active("work")
     assert.is_true(ok)
     assert.is_nil(err)
 
@@ -204,8 +204,8 @@ describe("codex profile global keymaps (real Neovim)", function()
         desc = "Shadowing buffer-local F8",
       })
 
-      local codex = require("codex")
-      codex.setup({
+      local harness = require("harness")
+      harness.setup({
         profiles = {
           default = { auto_start = false },
           work = {
@@ -213,7 +213,7 @@ describe("codex profile global keymaps (real Neovim)", function()
               ["<F8>"] = {
                 mode = "n",
                 action = function() end,
-                desc = "Codex Work F8",
+                desc = "Harness Work F8",
               },
             },
           },
@@ -221,11 +221,11 @@ describe("codex profile global keymaps (real Neovim)", function()
         _deps = { providers = stub_providers },
       })
 
-      assert.is_true(codex.profiles.set_active("work"))
-      assert.equal("Codex Work F8", find_global_map("n", "<F8>").desc)
+      assert.is_true(harness.profiles.set_active("work"))
+      assert.equal("Harness Work F8", find_global_map("n", "<F8>").desc)
       assert.equal("Shadowing buffer-local F8", find_buf_map(buf, "n", "<F8>").desc)
 
-      assert.is_true(codex.profiles.set_active("default"))
+      assert.is_true(harness.profiles.set_active("default"))
       local restored = find_global_map("n", "<F8>")
       assert.is_not_nil(restored)
       assert.equal("Original F8", restored.desc)
@@ -247,8 +247,8 @@ describe("codex profile global keymaps (real Neovim)", function()
     end
     vim.keymap.set("v", "<c-k>", orig_v, { desc = "Original Visual Ctrl-K", silent = true })
 
-    local codex = require("codex")
-    codex.setup({
+    local harness = require("harness")
+    harness.setup({
       profiles = {
         default = { auto_start = false },
         work = {
@@ -264,26 +264,26 @@ describe("codex profile global keymaps (real Neovim)", function()
       _deps = { providers = stub_providers },
     })
 
-    assert.is_true(codex.profiles.set_active("work"))
+    assert.is_true(harness.profiles.set_active("work"))
     assert.equal("Work X Ctrl-K", find_global_map("x", "<c-k>").desc)
     -- Select mode 's' retains the untouched half of the split visual map
     assert.equal("Original Visual Ctrl-K", find_global_map("s", "<c-k>").desc)
 
-    assert.is_true(codex.profiles.set_active("default"))
+    assert.is_true(harness.profiles.set_active("default"))
     local restored_x = find_global_map("x", "<c-k>")
     assert.equal("Original Visual Ctrl-K", restored_x.desc)
     assert.equal("orig_v", restored_x.callback())
   end)
 
   it("skips cleanup for slots replaced by an external component", function()
-    local codex = require("codex")
-    codex.setup({
+    local harness = require("harness")
+    harness.setup({
       profiles = {
         default = {
           auto_start = false,
           keymaps = {
-            ["<F7>"] = { mode = "n", action = function() end, desc = "Codex F7" },
-            ["<F8>"] = { mode = "n", action = function() end, desc = "Codex F8" },
+            ["<F7>"] = { mode = "n", action = function() end, desc = "Harness F7" },
+            ["<F8>"] = { mode = "n", action = function() end, desc = "Harness F8" },
           },
         },
         other = {},
@@ -294,14 +294,14 @@ describe("codex profile global keymaps (real Neovim)", function()
     -- Another plugin overwrites <F7> while default is active
     vim.keymap.set("n", "<F7>", function() end, { desc = "External F7" })
 
-    assert.is_true(codex.profiles.set_active("other"))
+    assert.is_true(harness.profiles.set_active("other"))
     assert.equal("External F7", find_global_map("n", "<F7>").desc)
     assert.is_nil(find_global_map("n", "<F8>"))
   end)
 
   it("rolls back partial installs and restores outgoing maps on activation failure", function()
-    local codex = require("codex")
-    codex.setup({
+    local harness = require("harness")
+    harness.setup({
       profiles = {
         default = {
           auto_start = false,
@@ -332,16 +332,16 @@ describe("codex profile global keymaps (real Neovim)", function()
     })
 
     -- 1. Pre-install overlap check rejects without touching default maps
-    local ok1, err1 = codex.profiles.set_active("bad_overlap")
+    local ok1, err1 = harness.profiles.set_active("bad_overlap")
     assert.is_false(ok1)
     assert.matches("overlapping global keymap", err1)
-    assert.equal("default", codex.profiles.get_active().profile_identifier)
+    assert.equal("default", harness.profiles.get_active().profile_identifier)
     assert.equal("Default F7", find_global_map("n", "<F7>").desc)
 
-    local mode_ok, mode_err = codex.profiles.set_active("bad_mode")
+    local mode_ok, mode_err = harness.profiles.set_active("bad_mode")
     assert.is_false(mode_ok)
     assert.matches('invalid keymap mode "z"', mode_err)
-    assert.equal("default", codex.profiles.get_active().profile_identifier)
+    assert.equal("default", harness.profiles.get_active().profile_identifier)
     assert.equal("Default F7", find_global_map("n", "<F7>").desc)
 
     -- Runtime failure rolls back installed slots without reclaiming an external replacement.
@@ -357,20 +357,20 @@ describe("codex profile global keymaps (real Neovim)", function()
       return real_set(...)
     end
 
-    local ok2, err2 = codex.profiles.set_active("bad_install")
+    local ok2, err2 = harness.profiles.set_active("bad_install")
     vim.keymap.set = real_set
 
     assert.is_false(ok2)
     assert.matches("simulated keymap install failure", err2)
-    assert.equal("default", codex.profiles.get_active().profile_identifier)
+    assert.equal("default", harness.profiles.get_active().profile_identifier)
     assert.equal(external, find_global_map("n", "<F8>").callback)
     assert.is_nil(find_global_map("n", "<F9>"))
     assert.equal("Default F7", find_global_map("n", "<F7>").desc)
   end)
 
   it("does not tear down the selected session from another profile's terminal map", function()
-    local codex = require("codex")
-    codex.setup({
+    local harness = require("harness")
+    harness.setup({
       profiles = {
         default = {
           terminal = { keymaps = { ["<C-q>"] = { mode = "t", action = builtins.teardown } } },
@@ -379,11 +379,11 @@ describe("codex profile global keymaps (real Neovim)", function()
       },
       _deps = { providers = stub_providers },
     })
-    codex.session.open(false)
+    harness.session.open(false)
     local teardown = find_buf_map(created_bufs[1], "t", "<C-q>").callback
     teardown()
-    assert.is_true(codex.profiles.set_active("work"))
-    codex.session.open(false)
+    assert.is_true(harness.profiles.set_active("work"))
+    harness.session.open(false)
     teardown()
     local drained = false
     vim.schedule(function()
@@ -392,9 +392,9 @@ describe("codex profile global keymaps (real Neovim)", function()
     assert.is_true(vim.wait(1000, function()
       return drained
     end))
-    assert.is_true(codex.session.is_running())
-    assert.is_true(codex.profiles.set_active("default"))
-    assert.is_true(codex.session.is_running())
+    assert.is_true(harness.session.is_running())
+    assert.is_true(harness.profiles.set_active("default"))
+    assert.is_true(harness.session.is_running())
   end)
 
   it(
@@ -402,8 +402,8 @@ describe("codex profile global keymaps (real Neovim)", function()
     function()
       vim.keymap.set("n", "<F7>", function() end, { desc = "Preexisting F7" })
 
-      local codex = require("codex")
-      codex.setup({
+      local harness = require("harness")
+      harness.setup({
         profiles = {
           default = {
             auto_start = false,
@@ -422,28 +422,28 @@ describe("codex profile global keymaps (real Neovim)", function()
         _deps = { providers = stub_providers },
       })
 
-      codex.session.open(false)
-      local term_buf = stub_provider.get_bufnr(codex.session)
+      harness.session.open(false)
+      local term_buf = stub_provider.get_bufnr(harness.session)
       -- Retrieve bufnr from buf list since created_bufs tracks it
       local buf = created_bufs[#created_bufs]
       assert.is_nil(term_buf)
       assert.is_not_nil(find_buf_map(buf, "t", "<C-q>"))
 
       assert.has_error(function()
-        codex.setup({ profiles = { default = {}, work = { auto_start = "yes" } } })
-      end, "codex: profiles.work.auto_start: expected boolean, got string")
-      assert.equal("default", codex.profiles.get_active().profile_identifier)
+        harness.setup({ profiles = { default = {}, work = { auto_start = "yes" } } })
+      end, "harness: profiles.work.auto_start: expected boolean, got string")
+      assert.equal("default", harness.profiles.get_active().profile_identifier)
       assert.equal("Setup1 F7", find_global_map("n", "<F7>").desc)
       assert.equal("Setup1 F8", find_global_map("n", "<F8>").desc)
 
       -- Switching profiles leaves terminal-local map untouched
-      assert.is_true(codex.profiles.set_active("work"))
+      assert.is_true(harness.profiles.set_active("work"))
       assert.is_not_nil(find_buf_map(buf, "t", "<C-q>"))
       assert.equal("Preexisting F7", find_global_map("n", "<F7>").desc)
       assert.is_nil(find_global_map("n", "<F8>"))
 
       -- Repeated setup removes prior setup maps and installs new default maps
-      codex.setup({
+      harness.setup({
         profiles = {
           default = {
             auto_start = false,
@@ -459,7 +459,7 @@ describe("codex profile global keymaps (real Neovim)", function()
       assert.equal("Setup2 F9", find_global_map("n", "<F9>").desc)
 
       -- Deactivate removes Setup2 F9
-      codex.deactivate()
+      harness.deactivate()
       assert.is_nil(find_global_map("n", "<F9>"))
     end
   )

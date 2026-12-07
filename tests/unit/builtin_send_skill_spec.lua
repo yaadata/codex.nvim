@@ -1,16 +1,16 @@
 local helpers = require("tests.unit.helpers.init_spec_helpers")
-local builtin = require("codex.builtin")
+local builtin = require("harness.builtin")
 local setup_with_deps = helpers.setup_with_deps
 
-describe("codex.builtin sending formatted skills", function()
+describe("harness.builtin sending formatted skills", function()
   before_each(function()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
-  it("sends a plugin-qualified skill without focusing Codex", function()
+  it("sends a plugin-qualified skill without focusing harness", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()
-    env.codex.session.open(false)
+    env.harness.session.open(false)
     -- ========= [A]ct     =========
     local formatted, err = builtin.format_skill({
       plugin = "code",
@@ -20,11 +20,11 @@ describe("codex.builtin sending formatted skills", function()
     assert.is_not_nil(formatted)
 
     -- ========= [A]ssert  =========
-    local ok = env.codex.prompt_builder.add(formatted)
+    local ok = env.harness.prompt_builder.add(formatted)
     assert.is_true(ok)
 
     -- ========= [A]ct     =========
-    local sent, send_err = env.codex.prompt_builder.send()
+    local sent, send_err = env.harness.prompt_builder.send()
 
     -- ========= [A]ssert  =========
     assert.is_true(sent)

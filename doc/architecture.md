@@ -4,12 +4,12 @@ The core API manages sessions, input, prompt building, and logs. Builtins compos
 those primitives into agent-specific workflows. Keep harness commands and CLI
 arguments in builtins.
 
-Browse [`lua/codex/`](../lua/codex/) for implementations and types, and
+Browse [`lua/harness/`](../lua/harness/) for implementations and types, and
 [`tests/`](../tests/) for verified behavior.
 
 ## Boundaries
 
-- Builtins use the public core API. Require `codex` when the workflow runs so
+- Builtins use the public core API. Require `harness` when the workflow runs so
   cached modules do not retain an API from before reload.
 - Runtime modules receive dependencies or accessors from setup. Tests inject
   collaborators through `_deps`; builtin calls to global `vim` need separate
@@ -24,7 +24,7 @@ Browse [`lua/codex/`](../lua/codex/) for implementations and types, and
 
 Use the current provider type and an existing provider as references. When adding
 one, update its registration, configuration, shared types, and contract tests.
-`lua/codex/init.lua` chooses which profiles to check at startup and on
+`lua/harness/init.lua` chooses which profiles to check at startup and on
 `SessionLoadPost`. Providers discover and attach live terminals for one resolved
 profile at a time. `terminal_utils.matches_restorable_owner` checks ownership
 markers first; for unmarked terminals it uses available command, working

@@ -34,14 +34,14 @@ local function make_nested_queue(send_queue, fake_async)
   end
 end
 
-describe("codex.internal.runtime.send_queue", function()
+describe("harness.internal.runtime.send_queue", function()
   before_each(function()
-    package.loaded["codex.internal.runtime.send_queue"] = nil
+    package.loaded["harness.internal.runtime.send_queue"] = nil
   end)
 
   it("returns true without scheduling when process sends immediately", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local calls = 0
     local queue = send_queue.new({
@@ -65,7 +65,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("returns false with error when process drops immediately", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local queue = send_queue.new({
       async = fake_async,
@@ -86,7 +86,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("schedules a single timer while retrying", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local queue = send_queue.new({
       async = fake_async,
@@ -107,7 +107,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("flushes queued items in FIFO order", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local ready = false
     local sent = {}
@@ -136,7 +136,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("queues nested submit for later retry during flush without re-entrant corruption", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local queue, sent = make_nested_queue(send_queue, fake_async)
     queue:submit({ text = "first" })
@@ -152,7 +152,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("flushes nested submit on a later retry", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local queue, sent, set_nested_ready = make_nested_queue(send_queue, fake_async)
     queue:submit({ text = "first" })
@@ -169,7 +169,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("reset clears queued items and flush flags", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local queue = send_queue.new({
       async = fake_async,
@@ -192,7 +192,7 @@ describe("codex.internal.runtime.send_queue", function()
 
   it("ignores stale deferred flush after reset", function()
     -- ========= [A]rrange =========
-    local send_queue = require("codex.internal.runtime.send_queue")
+    local send_queue = require("harness.internal.runtime.send_queue")
     local fake_async = helpers.make_fake_async()
     local queue = send_queue.new({
       async = fake_async,

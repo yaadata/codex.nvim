@@ -1,12 +1,12 @@
-local function unload_codex_modules()
+local function unload_harness_modules()
   for name in pairs(package.loaded) do
-    if name == "codex" or name:match("^codex%.") then
+    if name == "harness" or name:match("^harness%.") then
       package.loaded[name] = nil
     end
   end
 end
 
-describe("codex.nvim lazy reload lifecycle", function()
+describe("harness.nvim lazy reload lifecycle", function()
   local opens
   local closes
   local close_hooks
@@ -14,8 +14,8 @@ describe("codex.nvim lazy reload lifecycle", function()
   local providers
 
   local function setup(auto_start, schedule)
-    local codex = require("codex")
-    codex.setup({
+    local harness = require("harness")
+    harness.setup({
       profiles = {
         default = {
           auto_start = auto_start,
@@ -31,13 +31,13 @@ describe("codex.nvim lazy reload lifecycle", function()
         vim = schedule and vim.tbl_extend("force", vim, { schedule = schedule }) or vim,
       },
     })
-    return codex
+    return harness
   end
 
   local function reload()
-    unload_codex_modules()
-    vim.g.loaded_codex = nil
-    vim.cmd.runtime("plugin/codex.lua")
+    unload_harness_modules()
+    vim.g.loaded_harness = nil
+    vim.cmd.runtime("plugin/harness.lua")
     return setup(false)
   end
 
@@ -82,31 +82,31 @@ describe("codex.nvim lazy reload lifecycle", function()
   end)
 
   after_each(function()
-    local codex = package.loaded.codex
-    if codex and type(codex.deactivate) == "function" then
-      codex.deactivate()
+    local harness = package.loaded.harness
+    if harness and type(harness.deactivate) == "function" then
+      harness.deactivate()
     end
-    unload_codex_modules()
-    vim.g.loaded_codex = nil
+    unload_harness_modules()
+    vim.g.loaded_harness = nil
   end)
 
   it("deactivate closes the session and removes autocmds", function()
     -- ========= [A]rrange =========
-    ---@type codex.Api
-    local codex = setup(false)
-    codex.session.open(false)
-    assert.is_true(#vim.api.nvim_get_autocmds({ group = "codex_focus_tracking" }) > 0)
-    assert.is_true(#vim.api.nvim_get_autocmds({ group = "codex_session_restore" }) > 0)
+    ---@type harness.Api
+    local harness = setup(false)
+    harness.session.open(false)
+    assert.is_true(#vim.api.nvim_get_autocmds({ group = "harness_focus_tracking" }) > 0)
+    assert.is_true(#vim.api.nvim_get_autocmds({ group = "harness_session_restore" }) > 0)
 
     -- ========= [A]ct     =========
-    codex.deactivate()
+    harness.deactivate()
 
     -- ========= [A]ssert  =========
     assert.equal(1, closes)
     assert.equal(1, close_hooks)
     for _, autocmd in ipairs(vim.api.nvim_get_autocmds({})) do
-      assert.is_not.equal("codex_focus_tracking", autocmd.group_name)
-      assert.is_not.equal("codex_session_restore", autocmd.group_name)
+      assert.is_not.equal("harness_focus_tracking", autocmd.group_name)
+      assert.is_not.equal("harness_session_restore", autocmd.group_name)
     end
   end)
 
@@ -126,8 +126,8 @@ describe("codex.nvim lazy reload lifecycle", function()
 
     -- ========= [A]ssert  =========
     assert.equal(1, opens)
-    assert.equal(2, #vim.api.nvim_get_autocmds({ group = "codex_focus_tracking" }))
-    assert.equal(2, #vim.api.nvim_get_autocmds({ group = "codex_session_restore" }))
+    assert.equal(2, #vim.api.nvim_get_autocmds({ group = "harness_focus_tracking" }))
+    assert.equal(2, #vim.api.nvim_get_autocmds({ group = "harness_session_restore" }))
   end)
 
   it("supports consecutive reload cycles without duplicate close hooks or registrations", function()
@@ -149,8 +149,8 @@ describe("codex.nvim lazy reload lifecycle", function()
     assert.equal(3, closes)
     assert.equal(3, close_hooks)
     for _, autocmd in ipairs(vim.api.nvim_get_autocmds({})) do
-      assert.is_not.equal("codex_focus_tracking", autocmd.group_name)
-      assert.is_not.equal("codex_session_restore", autocmd.group_name)
+      assert.is_not.equal("harness_focus_tracking", autocmd.group_name)
+      assert.is_not.equal("harness_session_restore", autocmd.group_name)
     end
   end)
 end)

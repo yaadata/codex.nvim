@@ -26,26 +26,26 @@ local function with_stubbed_feedkeys(run)
   run(seen)
 end
 
-describe("codex keymap actions and registration", function()
+describe("harness keymap actions and registration", function()
   local stub_snapshot
 
   before_each(function()
     stub_snapshot = assert:snapshot()
-    package.loaded["codex.builtin"] = nil
-    package.loaded["codex.builtin.keymaps"] = nil
-    package.loaded["codex.internal.nvim.keymaps"] = nil
-    package.loaded["codex"] = nil
+    package.loaded["harness.builtin"] = nil
+    package.loaded["harness.builtin.keymaps"] = nil
+    package.loaded["harness.internal.nvim.keymaps"] = nil
+    package.loaded["harness"] = nil
   end)
 
   after_each(function()
     stub_snapshot:revert()
-    package.loaded["codex"] = nil
+    package.loaded["harness"] = nil
   end)
 
   it("exposes builtin actions and descriptions", function()
     -- ========= [A]rrange =========
-    local keymaps = require("codex.internal.nvim.keymaps")
-    local actions = require("codex.builtin").keymaps
+    local keymaps = require("harness.internal.nvim.keymaps")
+    local actions = require("harness.builtin").keymaps
 
     -- ========= [A]ct     =========
     local toggle_desc = keymaps.get_builtin_desc(actions.toggle)
@@ -60,7 +60,7 @@ describe("codex keymap actions and registration", function()
     assert.is_function(actions.nav_up)
     assert.is_function(actions.nav_right)
     assert.is_true(keymaps.is_builtin_action(actions.toggle))
-    assert.equal("Codex: Toggle terminal", toggle_desc)
+    assert.equal("Harness: Toggle terminal", toggle_desc)
     assert.is_nil(actions.apply_terminal)
     assert.is_nil(actions.is_builtin_action)
     assert.is_nil(actions.get_builtin_desc)
@@ -69,8 +69,8 @@ describe("codex keymap actions and registration", function()
   it("apply_terminal uses builtin desc fallback and explicit desc overrides", function()
     with_stubbed_keymap_set(function(calls)
       -- ========= [A]rrange =========
-      local keymaps = require("codex.internal.nvim.keymaps")
-      local actions = require("codex.builtin").keymaps
+      local keymaps = require("harness.internal.nvim.keymaps")
+      local actions = require("harness.builtin").keymaps
       local keymap_defs = {
         ["<C-c>"] = {
           mode = "t",
@@ -79,7 +79,7 @@ describe("codex keymap actions and registration", function()
         ["<leader>ot"] = {
           mode = { "n", "v" },
           action = function() end,
-          desc = "Codex: Custom action",
+          desc = "Harness: Custom action",
         },
       }
 
@@ -102,21 +102,21 @@ describe("codex keymap actions and registration", function()
 
       assert.is_not_nil(toggle_map)
       assert.equal("t", toggle_map.mode)
-      assert.equal("Codex: Toggle terminal", toggle_map.opts.desc)
+      assert.equal("Harness: Toggle terminal", toggle_map.opts.desc)
       assert.equal(42, toggle_map.opts.buffer)
       assert.is_true(toggle_map.opts.silent)
       assert.is_true(toggle_map.opts.nowait)
 
       assert.is_not_nil(custom_map)
       assert.same({ "n", "v" }, custom_map.mode)
-      assert.equal("Codex: Custom action", custom_map.opts.desc)
+      assert.equal("Harness: Custom action", custom_map.opts.desc)
     end)
   end)
 
   it("apply_terminal is a no-op for nil keymaps", function()
     with_stubbed_keymap_set(function(calls)
       -- ========= [A]rrange =========
-      local keymaps = require("codex.internal.nvim.keymaps")
+      local keymaps = require("harness.internal.nvim.keymaps")
 
       -- ========= [A]ct     =========
       keymaps.apply_terminal(42, nil)
@@ -129,7 +129,7 @@ describe("codex keymap actions and registration", function()
   it("nav builtins feed terminal navigation keys", function()
     with_stubbed_feedkeys(function(seen)
       -- ========= [A]rrange =========
-      local actions = require("codex.builtin").keymaps
+      local actions = require("harness.builtin").keymaps
 
       -- ========= [A]ct     =========
       actions.nav_left()
@@ -142,11 +142,11 @@ describe("codex keymap actions and registration", function()
     end)
   end)
 
-  it("unfocus builtin dispatches to codex.session.unfocus", function()
+  it("unfocus builtin dispatches to harness.session.unfocus", function()
     -- ========= [A]rrange =========
     local calls = 0
 
-    package.loaded["codex"] = {
+    package.loaded["harness"] = {
       session = {
         unfocus = function()
           calls = calls + 1
@@ -155,12 +155,12 @@ describe("codex keymap actions and registration", function()
     }
 
     -- ========= [A]ct     =========
-    local keymaps = require("codex.internal.nvim.keymaps")
-    local actions = require("codex.builtin").keymaps
+    local keymaps = require("harness.internal.nvim.keymaps")
+    local actions = require("harness.builtin").keymaps
     actions.unfocus()
 
     -- ========= [A]ssert  =========
     assert.equal(1, calls)
-    assert.equal("Codex: Return to previous buffer", keymaps.get_builtin_desc(actions.unfocus))
+    assert.equal("Harness: Return to previous buffer", keymaps.get_builtin_desc(actions.unfocus))
   end)
 end)

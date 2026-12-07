@@ -6,8 +6,8 @@ You need Neovim >= 0.12.0, Git, and `just`. Project tool versions are defined in
 [`mise.toml`](../mise.toml); use Mise if those tools are not already available.
 
 ```sh
-git clone https://codeberg.org/yaadata/codex.nvim.git
-cd codex.nvim
+git clone https://codeberg.org/yaadata/harness.nvim.git
+cd harness.nvim
 mise install
 just bootstrap-test-deps
 just pre-commit-install
@@ -39,7 +39,7 @@ manually; Markdown formatting does not cover it.
 
 - Use LuaDoc annotations for public functions and shared types. Put a concise
   summary before the parameter and return tags. See
-  [`types.lua`](../lua/codex/types.lua) for API contracts.
+  [`types.lua`](../lua/harness/types.lua) for API contracts.
 - Follow the existing module's structure. Consider deduplication at three
   occurrences, and only when they represent the same behavior.
 - Preserve the owning API's return contract: core operations commonly return
@@ -59,10 +59,10 @@ it("returns the resolved config", function()
   local env = helpers.setup_with_deps()
 
   -- ========= [A]ct     =========
-  local config = env.codex.profiles.get_active()
+  local config = env.harness.profiles.get_active()
 
   -- ========= [A]ssert  =========
-  assert.equal("codex-test", config.launch.cmd)
+  assert.same({ "harness-test", "--flag" }, config.launch.cmd)
 end)
 ```
 
@@ -79,7 +79,7 @@ testing builtin timers, register writes, or notifications.
 ## Adding Behavior
 
 1. Choose the owner using the [architecture boundaries](architecture.md).
-   Agent-specific commands and launch arguments belong in `codex.builtin`.
+   Agent-specific commands and launch arguments belong in `harness.builtin`.
 2. Add focused tests with the call under test visible.
 3. Update shared types and user-facing help when signatures or behavior change.
    Keep README examples brief; link to code for implementation details.
@@ -100,4 +100,4 @@ Allowed types, scopes, and checks are defined in
 rather than bypassing them with `--no-verify`.
 
 For a release, update the README tag reference and keep the release link pointed
-at [Codeberg releases](https://codeberg.org/yaadata/codex.nvim/releases).
+at [Codeberg releases](https://codeberg.org/yaadata/harness.nvim/releases).

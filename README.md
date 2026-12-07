@@ -1,65 +1,65 @@
 <p align="center">
-    <img src="logo.svg" width="288" alt="codex.nvim logo" />
+    <img src="logo.svg" width="288" alt="harness.nvim logo" />
 </p>
 
 <div align="center" >
 
-# CODEX.NVIM
+# HARNESS.NVIM
 
 <i>Bringing Coding Harness' to Neovim </i>
 
-![any agent within neovim session](images/harness.png "codex.nvim")
+![any agent within neovim session](images/harness.png "harness.nvim")
 
-| **Primary home:** [Codeberg](https://codeberg.org/yaadata/codex.nvim) | Mirrored on [GitHub](https://github.com/yaadata/codex.nvim) |
-| :-------------------------------------------------------------------: | :---------------------------------------------------------: |
+| **Primary home:** [Codeberg](https://codeberg.org/yaadata/harness.nvim) | Mirrored on [GitHub](https://github.com/yaadata/harness.nvim) |
+| :---------------------------------------------------------------------: | :-----------------------------------------------------------: |
 
 </div>
 
 ## ✨ Features
 
 - 🧩 Compose workflows with session, input, prompt-builder, and log APIs.
-- 🔌 Use `codex.builtin` for agent-specific mentions, slash commands, skills,
+- 🔌 Use `harness.builtin` for agent-specific mentions, slash commands, skills,
   and resume flows.
 - 🌱 Use the native terminal provider or `snacks`, configure profiles, and set
   up global or terminal-local keymaps.
-- 📚 Use `:help codex.nvim` for configuration, Lua API, and keymap examples.
+- 📚 Use `:help harness.nvim` for configuration, Lua API, and keymap examples.
 
 ## Requirements
 
 - Neovim >= 0.12.0
-- `codex` available on your `PATH` (or configure `launch.cmd`)
+- `claude` available on your `PATH` (or configure `launch.cmd`)
 
 > [!CAUTION]
 > You are reading the `main` branch README. Install details may differ from
 > tagged releases. The current v2 beta release tag is
-> [`2.0.0-beta.7`](https://codeberg.org/yaadata/codex.nvim/src/tag/v2.0.0-beta.7).
+> [`2.0.0-beta.7`](https://codeberg.org/yaadata/harness.nvim/src/tag/v2.0.0-beta.7).
 > For version-accurate instructions, read the README for your target tag from
-> [Codeberg releases](https://codeberg.org/yaadata/codex.nvim/releases).
+> [Codeberg releases](https://codeberg.org/yaadata/harness.nvim/releases).
 
 ## Install
 
 ```lua
 {
-  url = "https://codeberg.org/yaadata/codex.nvim.git",
+  url = "https://codeberg.org/yaadata/harness.nvim.git",
   version = "2.0.0-beta.7",
   lazy = false,
   opts = {},
   config = function(_, opts)
-    require("codex").setup(opts)
+    require("harness").setup(opts)
   end,
 }
 ```
 
-This configuration supports `:Lazy reload codex.nvim`. Reload closes any active
-Codex terminal.
+This configuration supports `:Lazy reload harness.nvim`. Reload closes any active
+harness terminal.
 
 ## Configuration
 
-See `:help codex-nvim-config` for defaults and terminal options.
+See `:help harness-nvim-config` for defaults and terminal options.
 
 ```lua
-local codex = require("codex")
-codex.setup({
+local harness = require("harness")
+harness.setup({
   profiles = {
     default = {},
     home = { launch = { cwd = vim.fn.expand("~") } },
@@ -67,7 +67,7 @@ codex.setup({
 })
 ```
 
-Later, call `require("codex").profiles.set_active("home")` to switch profiles
+Later, call `require("harness").profiles.set_active("home")` to switch profiles
 without stopping existing sessions.
 
 Named profiles inherit `launch` (`cmd`, `cwd`, `env`), `auto_start`, and
@@ -78,19 +78,19 @@ selected profile auto-starts, without taking focus.
 
 ## Usage
 
-Use [`require("codex")`](lua/codex/init.lua) for `session`, `input`,
+Use [`require("harness")`](lua/harness/init.lua) for `session`, `input`,
 `prompt_builder`, and `logs`. Use
-[`require("codex.builtin")`](lua/codex/builtin/init.lua) for agent-specific
+[`require("harness.builtin")`](lua/harness/builtin/init.lua) for agent-specific
 workflows.
 
-`codex.nvim` does not register Neovim `:Codex*` user commands by default. Bind
+`harness.nvim` does not register Neovim `:Harness*` user commands by default. Bind
 keymaps directly to the Lua API, or define your own commands with
 `vim.api.nvim_create_user_command` (see [doc/recipes.md](doc/recipes.md)).
 
 Example:
 
 ```lua
-local prompt = require("codex").prompt_builder
+local prompt = require("harness").prompt_builder
 prompt.clear()
 prompt.add("Review this file: ")
 local ok, err = prompt.add_file()
@@ -101,8 +101,8 @@ end
 prompt.send() -- paste the draft without pressing Enter
 ```
 
-Open `:help codex.nvim` for configuration, Lua API, and keymaps. If help is
-missing after a raw install, run `:helptags {path-to-codex.nvim}/doc`. Plugin
+Open `:help harness.nvim` for configuration, Lua API, and keymaps. If help is
+missing after a raw install, run `:helptags {path-to-harness.nvim}/doc`. Plugin
 managers usually generate tags automatically.
 
 ## Developer Docs

@@ -1,6 +1,6 @@
-local store = require("codex.internal.state.session_store")
+local store = require("harness.internal.state.session_store")
 
-describe("codex.internal.state.session_store", function()
+describe("harness.internal.state.session_store", function()
   before_each(function()
     store.reset()
   end)

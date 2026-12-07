@@ -1,2 +1,2 @@
 std = "selene_std"
-exclude = ["lua/codex/_vendor/**"]
+exclude = ["lua/harness/_vendor/**"]
