@@ -1,1021 +1,1077 @@
 *harness.nvim.txt*
-*harness.nvim*                                                           *harness*
-==============================================================================
-harness.nvim
-
-Neovim plugin for running coding agents (Claude Code, Codex, Pi and others)
-in an embedded terminal.
-
-CONTENTS                                                 *harness-nvim-contents*
-
-1. Introduction                                      |harness-nvim-introduction|
-2. Requirements                                      |harness-nvim-requirements|
-3. Install                                                |harness-nvim-install|
-4. Setup                                                    |harness-nvim-setup|
-5. Configuration Reference                                 |harness-nvim-config|
-6. Lua API                                                    |harness-nvim-api|
-   6.1 Return conventions                             |harness-nvim-api-returns|
-   6.2 Setup and runtime                              |harness-nvim-api-runtime|
-   6.3 Session                                        |harness-nvim-api-session|
-   6.4 Logs                                              |harness-nvim-api-logs|
-   6.5 Prompt builder                                 |harness-nvim-api-builder|
-   6.6 Input                                            |harness-nvim-api-input|
-   6.7 Slash and wrapper commands                       |harness-nvim-api-slash|
-   6.8 One-off actions                                |harness-nvim-api-one-off|
-   6.9 Mention helpers                                |harness-nvim-api-mention|
-   6.10 Terminal keymap builtins                     |harness-nvim-api-builtins|
-7. Workflow Behavior                             |harness-nvim-workflow-behavior|
-8. Keymaps                                                |harness-nvim-keymaps|
-9. Examples                                              |harness-nvim-examples|
-10. See Also                                             |harness-nvim-see-also|
+                             For NVIM v0.12.0    Last change: 2026 December 07
 
 ==============================================================================
-INTRODUCTION                                         *harness-nvim-introduction*
+Table of Contents                             *harness.nvim-table-of-contents*
 
-`harness.nvim` embeds the coding agents inside Neovim. It provides:
-
-- session lifecycle APIs for opening, focusing, toggling, and closing the
-  terminal
-- a shared prompt builder for adding text, file references or visual
-  selections that can be sent or submitted to as input to the harness.
-- Builtins to send formatted skills, run one off command plus other
-  terminal-input actions.
-- Common patterns and helper workflows can be found in
-  `require('harness.builtin')`.
+1. harness.nvim                                    |harness.nvim-harness.nvim|
+  - Features                              |harness.nvim-harness.nvim-features|
+  - Requirements                      |harness.nvim-harness.nvim-requirements|
+  - Install                                |harness.nvim-harness.nvim-install|
+  - Quickstart                          |harness.nvim-harness.nvim-quickstart|
+  - Example Setups                  |harness.nvim-harness.nvim-example-setups|
+  - Configuration                    |harness.nvim-harness.nvim-configuration|
+  - Lua API                                |harness.nvim-harness.nvim-lua-api|
+  - Integrations                      |harness.nvim-harness.nvim-integrations|
+  - Developer Docs                  |harness.nvim-harness.nvim-developer-docs|
 
 ==============================================================================
-REQUIREMENTS                                         *harness-nvim-requirements*
+1. harness.nvim                                    *harness.nvim-harness.nvim*
+
+
+FEATURES                                  *harness.nvim-harness.nvim-features*
+
+- Compose workflows directly in Lua with `session`, `profiles`, `prompt_builder`, `input`, and `logs` APIs.
+- Switch between multiple coding agents (Claude Code, Codex, Pi, Antigravity, OpenCode, or any CLI) with named launch profiles.
+- Use `harness.builtin` for terminal keymap helpers, slash commands, skill formatting, file/directory mentions, resume flows, and focus-preserving one-off actions.
+- Run with the native terminal provider (`vsplit`, `hsplit`, `float`) or `snacks.terminal`.
+
+
+REQUIREMENTS                          *harness.nvim-harness.nvim-requirements*
 
 - Neovim >= 0.12.0
-- `claude` available on your `PATH`, or a custom `launch.cmd`
+- `claude` available on your `PATH` (or configure `launch.cmd`)
 
-If `:help harness.nvim` is missing after a local/raw install, generate help tags
-for the plugin's `doc/` directory, for example:
 
->
-  :helptags {path-to-harness.nvim}/doc
-<
+INSTALL                                    *harness.nvim-harness.nvim-install*
 
-Plugin managers usually do this for you. `:helptags ALL` is the broad fallback.
-
-==============================================================================
-INSTALL                                                   *harness-nvim-install*
-
-Example lazy.nvim spec:
+lazy.nvim ~
 
 >lua
-  {
-    url = "https://codeberg.org/yaadata/harness.nvim.git",
-    version = "2.0.0-beta.7",
-    lazy = false,
-    opts = {},
-    config = function(_, opts)
-      require("harness").setup(opts)
-    end,
-  }
+    {
+      url = "https://codeberg.org/yaadata/harness.nvim.git",
+      version = "2.0.0-beta.7",
+      lazy = false,
+      opts = {},
+      config = function(_, opts)
+        require("harness").setup(opts)
+      end,
+    }
 <
 
-==============================================================================
-SETUP                                                       *harness-nvim-setup*
+This configuration supports `:Lazy reload harness.nvim`. Reload closes any
+active harness terminal.
 
-Minimal setup:
+
+QUICKSTART                              *harness.nvim-harness.nvim-quickstart*
+
+`harness.nvim` does not register `:Harness*` user commands by default. Most of
+the plugin’s workflow comes from binding keymaps to `require("harness")` and
+`require("harness.builtin")`.
 
 >lua
-  require("harness").setup({})
+    local harness = require("harness")
+    harness.setup({})
+
+    -- Toggle the active agent terminal
+    vim.keymap.set({ "n", "v" }, "<C-\\>", harness.session.toggle, { desc = "Harness: Toggle" })
+
+    -- Send the current buffer path as an @path reference
+    vim.keymap.set("n", "<leader>as", function()
+      harness.prompt_builder.add_file()
+      harness.prompt_builder.send()
+    end, { desc = "Harness: Send file" })
+
+    -- Send the current visual selection range
+    vim.keymap.set("x", "<leader>as", function()
+      harness.prompt_builder.add_selection()
+      harness.prompt_builder.send()
+    end, { desc = "Harness: Send selection" })
+
+    -- Switch to another configured profile
+    vim.keymap.set("n", "<leader>ap", function()
+      harness.profiles.set_active("codex")
+    end, { desc = "Harness: Switch to Codex" })
 <
 
-When using lazy.nvim with `opts`, prefer:
+
+EXAMPLE SETUPS                      *harness.nvim-harness.nvim-example-setups*
+
+These examples assume lazy.nvim <https://github.com/folke/lazy.nvim>.
+
+Minimal ~
 
 >lua
-  config = function(_, opts)
-    require("harness").setup(opts)
-  end
-<
-
-`setup()` initializes config, launch profiles, and runtime state used by the
-public Lua API. `harness.nvim` does not register Neovim user commands; define
-your own with `vim.api.nvim_create_user_command` (see `doc/recipes.md`).
-
-lazy.nvim calls `require("harness").deactivate()` before unloading the plugin.
-
-==============================================================================
-CONFIGURATION REFERENCE                                    *harness-nvim-config*
-
-Default options for `setup()`:
-
->lua
-  {
-    profiles = {
-      default = {
-        profile_name = nil, -- optional display name (defaults to profile identifier)
-        auto_start = true,
-        launch = {
-          cmd = "claude", -- string or { "codex", "--flag" }
-          env = {},
-          cwd = nil,
+    {
+      url = "https://codeberg.org/yaadata/harness.nvim.git",
+      version = "2.0.0-beta.7",
+      lazy = false,
+      keys = {
+        {
+          "<C-\\>",
+          function()
+            require("harness").session.toggle()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Toggle terminal",
         },
-        terminal = {
-          provider = "auto",
-          provider_opts = {
-            native = {
-              window = "vsplit",
-              vsplit = {
-                side = "right",
-                size_pct = 40,
-              },
-              hsplit = {
-                side = "bottom",
-                size_pct = 30,
-              },
-              float = {
-                width_pct = 80,
-                height_pct = 80,
-                border = "rounded",
-                title = nil, -- falls back to profile_name (or " Harness " for default)
-                title_pos = "center",
-              },
-            },
-            snacks = {
-              -- pass-through for snacks.terminal(..., opts)
-            },
-          },
-          auto_close = true,
-          startup = {
-            timeout_ms = 2000,
-            retry_interval_ms = 50,
-            grace_ms = 800,
-          },
-          keymaps = {},
+        {
+          "<leader>as",
+          function()
+            local harness = require("harness")
+            harness.prompt_builder.add_file()
+            harness.prompt_builder.send()
+          end,
+          mode = "n",
+          desc = "Harness: Send current file",
         },
-        keymaps = {},
+        {
+          "<leader>as",
+          function()
+            local harness = require("harness")
+            harness.prompt_builder.add_selection()
+            harness.prompt_builder.send()
+          end,
+          mode = "x",
+          desc = "Harness: Send visual selection",
+        },
+        {
+          "<leader>ax",
+          function()
+            require("harness").session.teardown()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Teardown session",
+        },
       },
-    },
-    log = {
-      level = "warn",
-      verbose = false,
-    },
-    hooks = {
-      on_setup = nil,
-      on_terminal_open = nil,
-      on_terminal_restore = nil,
-      on_terminal_close = nil,
-    },
-  }
+      config = function()
+        local km = require("harness.builtin").keymaps
+        require("harness").setup({
+          profiles = {
+            default = {
+              launch = { cmd = "claude" },
+              terminal = {
+                keymaps = {
+                  ["<C-\\>"] = { mode = { "t", "n" }, action = km.toggle },
+                  ["<C-g>"] = { mode = { "t", "n" }, action = km.unfocus },
+                  ["<M-BS>"] = { mode = { "t", "n" }, action = km.clear_input },
+                  ["<C-x>"] = { mode = { "t", "n" }, action = km.teardown },
+                },
+              },
+            },
+          },
+        })
+      end,
+    }
 <
 
-profiles                                                 *harness-nvim-profiles*
-    Named launch profiles selectable at runtime via |harness.profiles.set_active|.
+Multi-Profile Setup ~
 
-    If you provide `profiles`, include `default`. It can be empty. Use any
-    other name for additional profiles.
+Configure multiple agents with shared terminal keymaps, per-profile global
+keymaps, and different window layouts:
 
-    Named profiles inherit `auto_start`, `launch`, and `terminal` from
-    `default` (`terminal.keymaps` replaces inherited bindings when supplied).
-    `profile_name` is an optional non-empty display name for the profile; when
-    omitted it falls back to the profile's identifier key (for example
-    `"default"` or `"work"`) and does not inherit from `default`.
-    Global `keymaps` belong only to the profile that defines them and do not
-    inherit.
-
-    `auto_start` sits beside `launch` inside each profile. On setup or profile
-    selection, harness.nvim tries to restore a session first. If `auto_start` is
-    true and no live session exists, it opens one without taking focus.
-    Unselected profiles never auto-start.
-
-    Migration from top-level options:
-    Move top-level `launch` and `terminal` under `profiles.default`.
-    Put arguments in `launch.cmd` and move `auto_start` beside `launch`.
-
-launch                                                     *harness-nvim-launch*
-    Process launch settings. Omitted fields inherit from `default` (or the
-    selected profile when passed as overrides to |harness.profiles.set_active|).
-
-    `cmd`
-      Executable string or argv list (`{ "codex", "--model", "o3" }`). A
-      supplied value replaces the entire inherited command.
-
-    `cwd`
-      Working directory string, `nil` to inherit, or `false` to clear an
-      inherited directory and use Neovim's current working directory.
-
-    `env`
-      Extra environment variables merged by key onto inherited overrides. Pass
-      `env = {}` to clear inherited overrides without clearing the process
-      environment.
-
-log                                                           *harness-nvim-log*
-    Logging controls.
-
-    `level`
-      Log threshold string such as `"warn"` or `"debug"`.
-
-    `verbose`
-      When true, capture extra debug-oriented log entries.
-
-hooks                                                       *harness-nvim-hooks*
-    Lifecycle callbacks for editor-side customization. All hooks receive one
-    context table, run synchronously with protected errors, ignore return
-    values, and never abort harness behavior. Hook errors are logged as warnings.
-
-    Supported callbacks:
-
-      `on_setup`
-        Fires after setup has initialized config, state, and autocmds, before
-        restore or auto-start can open a terminal.
-
-      `on_terminal_open`
-        Fires after a new harness terminal session starts.
-
-      `on_terminal_restore`
-        Fires after harness.nvim reattaches to a restored harness terminal.
-
-      `on_terminal_close`
-        Fires once when a harness session is torn down or marked dead. Window
-        hiding alone is not a close event.
-
-    Context fields:
-
-      `event`
-        Hook event name.
-
-      `config`
-        Resolved harness.nvim config. Treat as read-only.
-
-      `profile_identifier`, `profile_name`, `provider`, `bufnr`, `winid`, `cmd`, `cwd`
-        Included when available for lifecycle events (`profile_identifier`
-        identifies the owning profile key, and `profile_name` is its resolved
-        display name).
-
-    Example:
 >lua
-  local function disable_spell(ctx)
-    if type(ctx.winid) == "number" and vim.api.nvim_win_is_valid(ctx.winid) then
-      vim.wo[ctx.winid].spell = false
-      return
-    end
-
-    if type(ctx.bufnr) ~= "number" then
-      return
-    end
-
-    for _, winid in ipairs(vim.api.nvim_list_wins()) do
-      if vim.api.nvim_win_get_buf(winid) == ctx.bufnr then
-        vim.wo[winid].spell = false
-      end
-    end
-  end
-  require("harness").setup({
-    hooks = {
-      on_terminal_open = disable_spell,
-      on_terminal_restore = disable_spell,
-    },
-  })
-<
-
-terminal                                                 *harness-nvim-terminal*
-    Terminal presentation and startup behavior.
-
-    `provider`
-      One of `"auto"`, `"snacks"`, or `"native"`.
-
-      `"auto"` prefers `snacks` when available and falls back to `native`.
-
-    `provider_opts`
-      Provider-specific configuration. The native provider supports window
-      layout control; the snacks provider receives pass-through options for
-      `snacks.terminal(..., opts)`.
-
-    `auto_close`
-      When true, provider windows auto-close only after the terminal process
-      exits.
-
-    `startup`
-      Send-queue startup timing.
-
-      `timeout_ms`
-        Max time to wait for terminal readiness before dropping queued sends.
-
-      `retry_interval_ms`
-        Poll interval while waiting for startup readiness.
-
-      `grace_ms`
-        Minimum delay after terminal open before the first send.
-
-    `keymaps`
-      Terminal-local mappings. No defaults are registered. See
-      |harness-nvim-keymaps|.
-
-native provider                                   *harness-nvim-terminal-native*
-    Layout options for the built-in provider.
-
-    `window`
-      One of `"vsplit"`, `"hsplit"`, or `"float"`.
-
-    `vsplit.side`
-      `"left"` or `"right"`.
-
-    `vsplit.size_pct`
-      Integer width percentage, 10-90. Also applies to Snacks left/right
-      splits, overriding their configured width. Reapplied on VimResized.
-      Uses window-local 'winfixwidth' to preserve width when other splits
-      open or close, subject to available space.
-
-    `hsplit.side`
-      `"top"` or `"bottom"`.
-
-    `hsplit.size_pct`
-      Integer height percentage, 10-90. Also applies to Snacks top/bottom
-      splits, overriding their configured height. Reapplied on VimResized.
-      Uses window-local 'winfixheight' to preserve height when other splits
-      open or close, subject to available space.
-
-    `float.width_pct`, `float.height_pct`
-      Float size percentages, 10-100.
-
-    `float.border`
-      Floating-window border style.
-
-    `float.title`
-      Optional float title string. When `nil`, falls back to the profile's
-      `profile_name` (padded with spaces) or `" Harness "` for an unnamed
-      `default` profile.
-
-    `float.title_pos`
-      `"left"`, `"center"`, or `"right"`.
-
-snacks provider                                   *harness-nvim-terminal-snacks*
-    `terminal.provider_opts.snacks` is passed through to
-    `snacks.terminal(..., opts)`. Resolved `launch` settings (`cmd`, `cwd`,
-    and `env`) take precedence over `snacks` options, and named profiles
-    automatically reserve negative `count` values to keep Snacks terminal
-    identities isolated (an explicit negative `count` on `default` is
-    rejected when named profiles are configured).
-
-terminal.keymaps entries                              *harness-nvim-terminal-km*
-    Each entry is a table with:
-
-    `mode`
-      A string or list of modes accepted by `vim.keymap.set`.
-
-    `action`
-      A function to run. For builtins, use
-      `require("harness.builtin").keymaps`.
-
-    `desc`
-      Optional for builtin actions, required for custom functions.
-
-==============================================================================
-LUA API                                                       *harness-nvim-api*
-
-Return conventions                                    *harness-nvim-api-returns*
-
-- Most builder and input actions, plus `session.unfocus()`, return
-  `ok, err`: a boolean outcome and an optional error string.
-- `input.get()` returns `ok, text`, not an error string.
-- Builtin command helpers return `err`: nil on immediate success, or an error
-  string on failure. Deferred failures are reported through notifications.
-- `builtin.format_skill()` returns `text, err`.
-- Query APIs, lifecycle methods, and `prompt_builder.join()` return the values
-  documented below. `harness.Outcome` represents boolean success or failure;
-  `harness.Error` is `string|nil`.
-
-Access the core API through `require("harness")` and command helpers through
-`require("harness.builtin")`. Call methods with dot syntax.
-
-Setup and runtime                                     *harness-nvim-api-runtime*
-
-setup({opts})                                                    *harness.setup*
-    Initialize plugin config, launch profiles, and runtime state.
-    Returns: `nil`
-
-profiles.set_active({name}, {launch_overrides})  *harness.profiles.set_active*
-    Select a configured profile by `name` with optional per-activation
-    `launch_overrides` (`cmd`, `cwd`, `env`).
-    Example: >lua
-      require("harness").profiles.set_active("home", { cwd = false })
-<
-    Switching keeps existing sessions alive. Launch overrides last until your
-    next selection and apply only when starting a new process. Errors leave
-    the selected profile, config, and active mappings unchanged.
-    Returns: `boolean, string|nil`
-
-deactivate()                                                *harness.deactivate*
-    Retire plugin runtime state before unloading or reconfiguring the plugin.
-    Closes all tracked sessions across profiles, restores displaced global
-    mappings, removes plugin autocmds, and invalidates pending work.
-    lazy.nvim calls this automatically on reload.
-    Returns: `nil`
-
-profiles.get_active()                            *harness.profiles.get_active*
-    Return a copy of the selected profile's effective config, including launch
-    overrides. Read `config.profile_identifier` for the selected profile key.
-    Unlike `setup()` options, this table has no `profiles` wrapper.
-    Returns: `table|nil`
-
-profiles.get_profiles()                        *harness.profiles.get_profiles*
-    Return a map from configured identifiers (including `default`) to copies
-    of resolved base configs. Per-activation launch overrides are not included.
-    Return an empty map before setup or after deactivation.
-    Returns: `table<string, harness.ProfileConfig>`
-
-Session                                               *harness-nvim-api-session*
-                                                   *harness-nvim-api-lifecycle*
-
-Access session methods through `require("harness").session`.
-
-session.open({focus}, {args})                             *harness.session.open*
-    Open a harness terminal session for the selected profile.
-    `focus` defaults to true when omitted. Optional `args` is a string array
-    that replaces configured arguments from `launch.cmd` (including `{}`).
-    Returns: `nil`
-
-session.teardown()                                    *harness.session.teardown*
-    Close only the currently selected profile's active session and reset the
-    send queue.
-    Returns: `nil`
-
-session.teardown_all()                            *harness.session.teardown_all*
-    Close all tracked sessions across profiles and cancel pending sends and
-    scheduled auto-starts. Keep the selected profile, mappings, and plugin
-    setup active. Does not scan for untracked terminals.
-    Returns: `nil`
-
-session.toggle()                                        *harness.session.toggle*
-    Toggle the active terminal, or open one when none exists.
-    Returns: `nil`
-
-session.focus()                                          *harness.session.focus*
-    Focus the active session, or open one when none is running.
-    Returns: `nil`
-
-session.unfocus()                                      *harness.session.unfocus*
-    Return to the last tracked non-harness editor location.
-    Returns: `harness.Outcome, harness.Error`
-
-session.is_running()                                *harness.session.is_running*
-    Return whether the active harness session is alive.
-    Returns: `boolean`
-
-session.is_focused()                                *harness.session.is_focused*
-    Return whether editor focus is on the active harness session.
-    Returns: `boolean`
-
-session.is_visible({profile})                     *harness.session.is_visible*
-    Return whether the agent terminal is displayed on the current tabpage.
-
-    `profile`
-      Optional |harness.ProfileConfig|. Defaults to the active profile.
-
-    A terminal shown only in another tabpage is not visible. A displayed
-    terminal whose process already exited is still visible; use
-    |harness.session.is_running| for liveness. Returns `false` when the plugin
-    is not set up or the terminal has no window on the current tabpage.
-
-    Returns: `boolean`
-
-    Example: >lua
-
-      if require("harness").session.is_visible() then
-        require("harness").session.focus()
-      end
-<
-
-session.restore({profile})                         *harness.session.restore*
-    Restore the visible agent terminal to the size configured for the
-    selected profile under `terminal.provider_opts`: `vsplit.size_pct` or
-    `hsplit.size_pct` for splits, `float.width_pct` / `float.height_pct` for
-    floats.
-
-    `profile`
-      Optional |harness.ProfileConfig|. Defaults to the active profile.
-
-    Splits are restored for every provider. Floats are only restored for the
-    `native` provider; providers that own their float geometry (for example
-    `snacks`) keep theirs.
-
-    Does nothing when the profile's terminal buffer is not displayed in any
-    window or when the plugin is not set up. Unlike
-    |harness.session.is_visible|, this searches every tabpage. Useful after
-    manually resizing the split or after the terminal float was moved.
-
-    Returns: `nil`
-
-    Example: >lua
-
-      require("harness").session.restore()
-<
-
-Session restoration                              *harness-nvim-session-restore*
-
-At startup or when you load a Neovim session, harness.nvim keeps the selected
-profile if it already has a live session. Otherwise it checks named profiles
-alphabetically, then `default`. It selects the first profile with a matching
-live terminal and applies its keymaps. Other terminals stay open.
-
-`profiles.set_active()` checks only the requested profile, using any launch overrides.
-Startup and profile switches try to reconnect before starting a new terminal.
-Loading a session later never starts an agent. If your session manager does
-not recreate a live terminal, there is nothing to reconnect to: restoring a
-Neovim session cannot bring back an old process.
-
-Logs                                                     *harness-nvim-api-logs*
-
-Access log methods through `require("harness").logs`.
-
-logs.get()                                                    *harness.logs.get*
-    Return captured in-memory log entries.
-    Returns: `harness.LogEntry[]`
-
-logs.clear()                                                *harness.logs.clear*
-    Clear captured in-memory log entries.
-    Returns: `nil`
-
-Prompt builder                                        *harness-nvim-api-builder*
-
-Access the shared draft through `require("harness").prompt_builder`.
-Adding content does not open or focus the terminal. Fragments are concatenated
-in insertion order without extra separators; include spaces or newlines in
-raw text where needed. The draft is separate from the terminal's prompt input
-and from the queue that waits for terminal readiness.
-
-prompt_builder.add({text})                          *harness.prompt_builder.add*
-    Append raw text to the shared draft.
-    Returns: `harness.Outcome, harness.Error`
-
-prompt_builder.add_file({opts})                *harness.prompt_builder.add_file*
-    Append an ACP-style `@path` reference with a trailing space.
-
-    `opts.path`
-      Explicit file path. Takes precedence over `opts.bufnr`.
-
-    `opts.bufnr`
-      Buffer to resolve when `opts.path` is omitted; defaults to the current
-      buffer. The resolved path must identify a regular file.
-
-    Returns: `harness.Outcome`, `harness.Error`
-
-prompt_builder.add_selection({opts})      *harness.prompt_builder.add_selection*
-    Append a path reference and selected line range.
-
-    `opts.line1`, `opts.line2`
-      Optional start and end lines.
-
-    `opts.start_col`, `opts.end_col`
-      Optional zero-based, inclusive byte columns.
-
-    `opts.bufnr`
-      Optional source buffer; defaults to the current buffer.
-
-    `opts.visual_mode`
-      Optional `"v"`, `"V"`, or CTRL-V character for characterwise, linewise,
-      or blockwise selection.
-
-    `opts.include_lines`
-      Optional boolean, default `false`. Set to `true` to also read the buffer
-      and append a fenced code block with the selected text.
-
-    When no explicit range is given, use the active visual selection or
-    saved visual marks.
-    Returns: `harness.Outcome`, `harness.Error`
-
-prompt_builder.clear()                            *harness.prompt_builder.clear*
-    Discard the shared draft. Does not clear text already in the terminal
-    or cancel payloads already queued for delivery.
-    Returns: `harness.Outcome`, `harness.Error`
-
-prompt_builder.peak()                              *harness.prompt_builder.peak*
-    Return the current draft fragments as a `string[]`. The method is named
-    `peak`, not `peek`. The returned table is the live fragment array, not a
-    copy. Clearing or sending the draft replaces that array.
-
-prompt_builder.join({fragments})                   *harness.prompt_builder.join*
-    Append each string in `fragments` to the shared draft in order.
-    Returns: `nil`
-
-prompt_builder.send()                              *harness.prompt_builder.send*
-    Consume the shared draft and send it as one bracketed-paste payload.
-    Open a terminal if needed and focus it after successful delivery.
-    Does not press Enter.
-    An empty draft returns `false, "no queued message"`.
-    Returns: `harness.Outcome`, `harness.Error`
-      true means sent or accepted into the readiness queue, not necessarily
-      delivered. The draft is consumed before dispatch and is not restored if
-      dispatch fails.
-
-prompt_builder.submit()                          *harness.prompt_builder.submit*
-    Send a non-empty draft, then attempt to press Enter in the active terminal.
-    With an empty draft, attempt to submit the existing terminal prompt.
-    Returns: `harness.Outcome`, `harness.Error`
-
-    A non-empty draft may queue until the terminal is ready. After the payload
-    is written to the terminal channel, Enter is attempted after a 90 ms delay
-    by default. Set `vim.g.HARNESS_SUBMIT_INPUT_DELAY_MS` to change the delay.
-    The delay does not confirm that the harness has processed the text but is a best
-    effort at the time for the text to be processed.
-
-Example: compose a prompt and send it without Enter: >lua
-
-  local prompt = require("harness").prompt_builder
-  prompt.clear()
-  prompt.add("Review this file: ")
-  local ok, err = prompt.add_file()
-  if not ok then
-    vim.notify(err, vim.log.levels.ERROR)
-    return
-  end
-  prompt.send()
-<
-
-Input                                                   *harness-nvim-api-input*
-                                                        *harness-nvim-api-send*
-
-Access terminal input methods through `require("harness").input`.
-
-input.clear()                                              *harness.input.clear*
-    Send `<C-c>` to clear the current terminal prompt input.
-    Does not clear the shared builder draft; see |harness.prompt_builder.clear|.
-    Returns: `ok, err`
-
-input.copy()                                                *harness.input.copy*
-    Focus the active terminal and copy its current prompt input to the
-    unnamed register. Return failure when there is no input to copy.
-    Returns: `ok, err`
-
-input.get()                                                  *harness.input.get*
-    Focus the active terminal and capture its current prompt input.
-    Returns: `true, text` when captured, `true, nil` when there is no input,
-    or `false` when capture is unavailable or uncertain.
-
-input.feedkey({key})                                     *harness.input.feedkey*
-    Encode Neovim key notation and feed it to the terminal with
-    `nvim_feedkeys`. Focus or open the session when needed, then attempt to
-    return to the tracked editor location if it was initially unfocused.
-    Returns: `true`
-
-Slash and wrapper commands                              *harness-nvim-api-slash*
-
-builtin.execute_slash_command({opts})    *harness.builtin.execute_slash_command*
-    Capture terminal input, save non-empty input to register `e`, clear the
-    terminal input, and submit a slash command. Preserve the builder draft.
-    Captured terminal input is not automatically restored.
-
-    Register `e` is a recovery copy of the input present before the command.
-    Each call with non-empty input overwrites it; empty input leaves it
-    unchanged. Use `:reg e` to inspect it or `"ep` in Normal mode to paste
-    it into a buffer. The copy remains available if command delivery fails.
-
-    `opts.command`
-      Required command name, with or without leading `/` characters.
-
-    `opts.args`
-      Optional string. Leading and trailing whitespace is trimmed; empty
-      arguments are ignored.
-
-    Returns: `err` (`string|nil`). A nil return schedules delivery; it does
-    not confirm delivery. Deferred failures produce error notifications.
-
-builtin.format_skill({opts}, {style})             *harness.builtin.format_skill*
-    Format a skill invocation without sending it or modifying the draft.
-    `opts.name` is required; `opts.plugin` is optional.
-    Returns: `text, err` (`string|nil, string|nil`).
-
-    The default format is `$name` or `$plugin:name`, without a trailing space.
-    Pass `require("harness.enums.skill_style").SLASH` for `/name` or
-    `/plugin:name`. Add any desired separator before appending to the draft.
-
-builtin.resume({opts})                                  *harness.builtin.resume*
-    If a session is already running, send `/resume` to it through
-    |harness.builtin.execute_slash_command|, even when `opts.last` is true.
-
-    If no session is running and `opts.last` is not true, `CODEX`, `CLAUDE`,
-    and `PI` (whether passed via `opts.harness` or inferred from `launch.cmd`)
-    open a focused terminal with that harness's command-line resume arguments.
-    For `ANTIGRAVITY` and `OPENCODE`, start the configured harness and send
-    `/resume` once it is ready.
-
-    Unless `opts.harness` is supplied, harness detection uses the executable
-    portion of `launch.cmd`, not its arguments. When launching a new resume
-    process, resume arguments replace any arguments configured in `launch.cmd`;
-    running sessions keep current behavior.
-
-    Returns: `err` (`string|nil`).
-
-One-off actions                                   *harness-nvim-api-one-off*
-
-builtin.one_off({fn})                                  *harness.builtin.one_off*
-    Run `fn` once with the agent terminal focused, then restore the previous
-    focus state. Use it for a single terminal-input action that needs the
-    harness in focus, such as submitting a slash command or feeding a key.
-
-    Behavior:
-    - When no session is running, open a focused session, wait for the
-      harness to start, run `fn`, then unfocus.
-    - When a session is running but unfocused, focus it, run `fn`, then
-      unfocus.
-    - When the session is already focused, run `fn` and leave focus alone.
-
-    `fn`
-      Required function. It runs after a short delay so the terminal and
-      harness can accept input; it cannot return a value to the caller.
-      Deferred failures produce error notifications.
-
-    Returns: `nil`
-
-    Example: submit `/voice` through the shared prompt builder: >lua
-
-      local op = function()
+    {
+      url = "https://codeberg.org/yaadata/harness.nvim.git",
+      version = "2.0.0-beta.7",
+      lazy = false,
+      keys = {
+        {
+          "<C-\\>",
+          function()
+            require("harness").session.toggle()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Toggle terminal",
+        },
+        {
+          "<leader>ao",
+          function()
+            require("harness").session.open(true)
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Open and focus",
+        },
+        {
+          "<leader>af",
+          function()
+            require("harness").session.focus()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Focus terminal",
+        },
+        {
+          "<leader>ar",
+          function()
+            require("harness").session.restore()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Restore terminal size",
+        },
+        {
+          "<leader>ax",
+          function()
+            require("harness").session.teardown()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Teardown session",
+        },
+        {
+          "<leader>aX",
+          function()
+            require("harness").session.teardown_all()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Teardown all sessions",
+        },
+        {
+          "<leader>as",
+          function()
+            local harness = require("harness")
+            harness.prompt_builder.add_file()
+            harness.prompt_builder.send()
+          end,
+          mode = "n",
+          desc = "Harness: Send current file",
+        },
+        {
+          "<leader>as",
+          function()
+            local harness = require("harness")
+            harness.prompt_builder.add_selection()
+            harness.prompt_builder.send()
+          end,
+          mode = "x",
+          desc = "Harness: Send selection range",
+        },
+        {
+          "<leader>al",
+          function()
+            local harness = require("harness")
+            harness.prompt_builder.add_selection({ include_lines = true })
+            harness.prompt_builder.send()
+          end,
+          mode = { "n", "v" },
+          desc = "Harness: Send selection with line contents",
+        },
+        {
+          "<leader>aR",
+          function()
+            require("harness.builtin").resume({})
+          end,
+          mode = "n",
+          desc = "Harness: Resume session",
+        },
+      },
+      config = function()
         local harness = require("harness")
-        harness.prompt_builder.clear()
-        harness.prompt_builder.add("/voice")
-        harness.prompt_builder.submit()
-      end
-      require("harness.builtin").one_off(op)
-<
+        local builtin = require("harness.builtin")
+        local km = builtin.keymaps
 
-Mention helpers                                       *harness-nvim-api-mention*
-
-builtin.mention_file({path})                      *harness.builtin.mention_file*
-    Send `/mention` for an explicit file path, or the current buffer path
-    when omitted. Uses |harness.builtin.execute_slash_command| to preserve
-    prompt input and the builder draft. Does not press Enter.
-    Returns: `err` (`string|nil`).
-
-builtin.mention_directory({path})            *harness.builtin.mention_directory*
-    Send `/mention` for an explicit directory path, or the current buffer
-    directory when omitted. Append a trailing directory separator. Uses
-    |harness.builtin.execute_slash_command|; does not press Enter.
-    Returns: `err` (`string|nil`).
-
-Terminal keymap builtins                             *harness-nvim-api-builtins*
-
-require("harness.builtin").keymaps                       *harness.builtin.keymaps*
-    Builtin terminal-local actions for `terminal.keymaps`.
-
-    Available actions:
-      `toggle`, `clear_input`, `unfocus`, `teardown`, `nav_left`, `nav_down`,
-      `nav_up`, `nav_right`
-
-==============================================================================
-WORKFLOW BEHAVIOR                               *harness-nvim-workflow-behavior*
-
-Selection sends                                   *harness-nvim-behavior-select*
-
-- `prompt_builder.add_selection()` includes only a path reference and selected
-  line range by default; buffer content is not read. Pass
-  `{ include_lines = true }` to include the selected text in a fenced code
-  block.
-- `prompt_builder.send()` consumes the shared draft and sends it without
-  Enter, opening a session when needed and focusing it after delivery.
-
-File sends                                          *harness-nvim-behavior-file*
-
-- `prompt_builder.add_file()` resolves `opts.path`, `opts.bufnr`, or the
-  current buffer path.
-- The path must resolve to a regular file.
-- The appended payload is an ACP-style `@path` reference with a trailing
-  space.
-
-Mention helpers                                  *harness-nvim-behavior-mention*
-
-- `builtin.mention_file()` and `builtin.mention_directory()` accept an
-  explicit path or fall back to the current buffer file or directory.
-- Paths are normalized to the current working directory when possible.
-- Directory mentions are forced to end with a trailing separator.
-- Mention helpers use the builtin slash-command flow described below.
-
-Slash commands                                     *harness-nvim-behavior-slash*
-
-- `builtin.execute_slash_command()` accepts `command` with or without `/`.
-- Empty or whitespace-only `args` are ignored.
-- Input capture focuses the active terminal and must succeed before sending.
-- Non-empty prompt input overwrites register `e` before clearing the line;
-  empty input leaves that register unchanged. Inspect it with `:reg e` or
-  paste it into a buffer with `"ep` in Normal mode.
-
-Session opening                                     *harness-nvim-behavior-open*
-
-- Send-like and mention-like flows can auto-open a terminal when needed.
-- `session.focus()` is the explicit "bring it to the front" action.
-- `session.toggle()` owns the normal toggle behavior; `session.open(true)`
-  force-opens and focuses.
-
-==============================================================================
-KEYMAPS                                                   *harness-nvim-keymaps*
-
-`harness.nvim` does not register global mappings by default. Define global maps
-either in your plugin spec or per profile via `profiles.<name>.keymaps`.
-
-Switching removes the previous profile's global mappings and restores any
-they replaced. Terminal-local mappings stay with their buffers. The built-in
-`toggle`, `clear_input`, and `teardown` terminal mappings only act while their
-profile is selected.
-
-Example profile global and terminal-local mappings:
-
->lua
-  local km = require("harness.builtin").keymaps
-
-  require("harness").setup({
-    profiles = {
-      default = {
-        keymaps = {
-          ["<leader>ot"] = {
-            mode = "n",
+        local default_terminal_keys = {
+          ["<C-n>"] = {
+            mode = { "t", "n" },
             action = function()
-              require("harness").session.toggle()
+              vim.cmd("stopinsert")
             end,
-            desc = "Harness: Toggle terminal",
+            desc = "Normal mode",
           },
-        },
-        terminal = {
-          keymaps = {
-            ["<C-c>"] = { mode = { "t", "n" }, action = km.toggle },
-            ["<M-BS>"] = { mode = { "t", "n" }, action = km.clear_input },
-            ["<C-g>"] = { mode = { "t", "n" }, action = km.unfocus },
-            ["<C-x>"] = { mode = { "t", "n" }, action = km.teardown },
-            ["<A-h>"] = { mode = { "t", "n" }, action = km.nav_left },
-            ["<A-j>"] = { mode = { "t", "n" }, action = km.nav_down },
-            ["<A-k>"] = { mode = { "t", "n" }, action = km.nav_up },
-            ["<A-l>"] = { mode = { "t", "n" }, action = km.nav_right },
+          ["<M-BS>"] = { mode = { "t", "n" }, action = km.clear_input },
+          ["<C-g>"] = { mode = { "t", "n" }, action = km.unfocus },
+          ["<C-\\>"] = { mode = { "t", "n" }, action = km.toggle },
+          ["<C-x>"] = { mode = { "t", "n" }, action = km.teardown },
+          ["<C-h>"] = { mode = { "t", "n" }, action = km.nav_left },
+          ["<C-j>"] = { mode = { "t", "n" }, action = km.nav_down },
+          ["<C-k>"] = { mode = { "t", "n" }, action = km.nav_up },
+          ["<C-l>"] = { mode = { "t", "n" }, action = km.nav_right },
+        }
+
+        harness.setup({
+          profiles = {
+            default = {
+              profile_name = "Pi",
+              auto_start = false,
+              launch = { cmd = { "pi" } },
+              terminal = {
+                provider = "auto",
+                keymaps = default_terminal_keys,
+                provider_opts = {
+                  native = {
+                    window = "vsplit",
+                    vsplit = { side = "right", size_pct = 33 },
+                  },
+                },
+              },
+              keymaps = {
+                ["<leader>a/"] = {
+                  mode = { "n", "v" },
+                  desc = "Harness: Toggle readonly",
+                  action = function()
+                    builtin.one_off(function()
+                      harness.prompt_builder.clear()
+                      harness.prompt_builder.add("/readonly")
+                      harness.prompt_builder.submit()
+                    end)
+                  end,
+                },
+              },
+            },
+            research = {
+              profile_name = "Pi (Research)",
+              launch = { cmd = { "pi", "--model", "gemini-2.5-pro" } },
+              terminal = {
+                provider_opts = {
+                  native = { window = "float" },
+                },
+              },
+            },
+            codex = {
+              profile_name = "Codex",
+              launch = { cmd = { "codex" } },
+              keymaps = {
+                ["<leader>ac"] = {
+                  mode = "n",
+                  desc = "Harness: Copy latest response",
+                  action = function()
+                    builtin.execute_slash_command({ command = "copy" })
+                  end,
+                },
+                ["<leader>am"] = {
+                  mode = "n",
+                  desc = "Harness: Mute voice mode",
+                  action = function()
+                    builtin.one_off(function()
+                      harness.input.feedkey("<A-m>")
+                    end)
+                  end,
+                },
+              },
+            },
           },
-        },
-      },
-    },
-  })
+        })
+      end,
+    }
 <
 
-Example lazy.nvim global mappings:
+
+CONFIGURATION                        *harness.nvim-harness.nvim-configuration*
 
 >lua
-  {
-    url = "https://codeberg.org/yaadata/harness.nvim.git",
-    version = "v2.0.0-beta.7",
-    main = "harness",
-    opts = {},
-    config = function(_, opts)
-      require("harness").setup(opts)
-    end,
-    keys = {
-      {
-        "<leader>ot",
-        function()
-          require("harness").session.toggle()
-        end,
-        desc = "Harness: Toggle terminal",
-        mode = { "n", "v" },
+    require("harness").setup({
+      profiles = {
+        default = {},
+        home = {
+          profile_name = "Home",
+          launch = { cwd = vim.fn.expand("~") },
+        },
       },
-      {
-        "<leader>os",
-        function()
-          local prompt = require("harness").prompt_builder
-          prompt.clear()
-          local ok, err = prompt.add_file()
-          if not ok then
-            vim.notify(err, vim.log.levels.ERROR)
-            return
-          end
-          prompt.send()
+      log = { level = "warn", verbose = false },
+      hooks = {
+        on_terminal_open = function(ctx)
+          vim.bo[ctx.bufnr].spell = false
         end,
-        desc = "Harness: Send @{file_path}",
-        mode = "n",
       },
-      {
-        "<leader>os",
-        function()
-          local prompt = require("harness").prompt_builder
-          prompt.clear()
-          local ok, err = prompt.add_selection()
-          if not ok then
-            vim.notify(err, vim.log.levels.ERROR)
-            return
-          end
-          prompt.send()
-        end,
-        desc = "Harness: Send selection",
-        mode = "x",
-      },
-      {
-        "<leader>or",
-        function()
-          require("harness.builtin").resume()
-        end,
-        desc = "Harness: Resume session",
-        mode = { "n", "v" },
-      },
-    },
-  }
-<
-
-Set `vim.g.mapleader` before plugin setup so `<leader>` expands as expected.
-
-==============================================================================
-EXAMPLES                                                 *harness-nvim-examples*
-
-Slash-command examples (Codex CLI — requires `launch.cmd = "codex"`):
-
->lua
-  local builtin = require("harness.builtin")
-
-  vim.api.nvim_create_user_command("CodexModel", function()
-    builtin.execute_slash_command({ command = "model" })
-  end, {
-    desc = "Open Codex model picker",
-    nargs = 0,
-  })
-
-  vim.api.nvim_create_user_command("CodexStatus", function()
-    builtin.execute_slash_command({ command = "status" })
-  end, {
-    desc = "Show Codex status summary",
-    nargs = 0,
-  })
-
-  vim.api.nvim_create_user_command("CodexPermissions", function()
-    builtin.execute_slash_command({ command = "permissions" })
-  end, {
-    desc = "Open Codex permissions selector",
-    nargs = 0,
-  })
-
-  vim.api.nvim_create_user_command("CodexCompact", function()
-    builtin.execute_slash_command({ command = "compact" })
-  end, {
-    desc = "Run Codex /compact in the active session",
-    nargs = 0,
-  })
-
-  vim.api.nvim_create_user_command("CodexReview", function(opts)
-    builtin.execute_slash_command({
-      command = "review",
-      args = opts.args,
     })
-  end, {
-    desc = "Run Codex /review (or /review <instructions>)",
-    nargs = "*",
-  })
-
-  vim.api.nvim_create_user_command("CodexDiff", function()
-    builtin.execute_slash_command({ command = "diff" })
-  end, {
-    desc = "Run Codex /diff in the active session",
-    nargs = 0,
-  })
 <
 
-Skill invocation examples:                    *harness-nvim-examples-skill*
+- **Profile inheritance**: Named profiles inherit `auto_start`, `launch` (`cmd`, `cwd`, `env`), and `terminal` from `default` (`terminal.keymaps` replaces inherited bindings when supplied). Set `launch.cwd = false` to clear an inherited directory and use Neovim’s `cwd`.
+- **profile_name**: Optional display name per profile; defaults to the profile key and does not inherit from `default`.
+- **Global keymaps**: Belong only to the profile that defines them and swap automatically when switching profiles.
+- **auto_start**: Only the active profile auto-starts (without taking focus) if no restorable session is found.
+- **Full defaults & types**: See defaults.lua <lua/harness/internal/config/defaults.lua> and types.lua <lua/harness/types.lua>.
+
+
+LUA API                                    *harness.nvim-harness.nvim-lua-api*
+
+In general, the public API is split across two modules:
+
+- **Core**: `require("harness").{namespace}.{method}(...)`
+- **Builtins**: `require("harness.builtin").{method}(...)`
+
+Functions that can fail return `(ok, err)` (`boolean, string|nil`), except
+`harness.builtin` helpers which return `err` (`string|nil`, `nil` on success)
+unless noted otherwise.
+
+
+CORE API ~
+
+Core API and Examples ~
+
+
+HARNESS.SETUP
+
+Initialize configuration, profiles, lifecycle autocmds, and runtime state.
+
+**API**: `require("harness").setup(opts)`
+
+**opts?**: `harness.SetupOpts`
+
+Examples ~
 
 >lua
-  local builtin = require("harness.builtin")
-  local prompt = require("harness").prompt_builder
-  local style = require("harness.enums.skill_style")
-
-  -- Default style: $name or $plugin:name
-  local text, err = builtin.format_skill({ name = "review" })
-  -- text = "$review"
-
-  -- Slash style: /name or /plugin:name
-  local slash, err2 = builtin.format_skill({ name = "review" }, style.SLASH)
-  -- slash = "/review"
-
-  -- With a plugin-qualified skill
-  local qualified = builtin.format_skill({
-    plugin = "myplugin",
-    name = "review",
-  })
-  -- qualified = "$myplugin:review"
-
-  -- Format a skill, buffer it, and send it to the coding harness
-  local skill, format_err = builtin.format_skill({ name = "review" }, style.SLASH)
-  if not skill then
-    vim.notify(format_err, vim.log.levels.ERROR)
-    return
-  end
-
-  prompt.clear()
-  local ok, add_err = prompt.add(skill .. " ")
-  if not ok then
-    vim.notify(add_err, vim.log.levels.ERROR)
-    return
-  end
-  prompt.send() -- use prompt.submit() to also press Enter
+    require("harness").setup({
+      profiles = {
+        default = { launch = { cmd = "claude" } },
+      },
+    })
 <
-Notes:
 
-- `format_skill()` never touches the shared draft; append the returned text
-  (and any separator) yourself, e.g. `prompt.add(skill .. " ")`.
-- `prompt_builder.add()` concatenates fragments without separators, so include
-  the trailing space when you want one.
-- `prompt_builder.send()` delivers the draft without pressing Enter;
-  |harness.prompt_builder.submit| sends and attempts Enter.
 
-==============================================================================
-SEE ALSO                                                 *harness-nvim-see-also*
+HARNESS.DEACTIVATE
 
-- `README.md` for the repository overview
-- `doc/recipes.md` for custom Neovim command recipes and integrations
-- `doc/architecture.md` for implementation and provider internals
-- `doc/contributing.md` for repository workflow and release process
-- `doc/troubleshooting.md` for logging-focused debugging guidance
+Stop active keymaps, close all tracked sessions, clear autocmds, and reset
+runtime state. Called automatically by `lazy.nvim` on `:Lazy reload`.
 
-==============================================================================
-vim:tw=78:ts=8:ft=help:norl:
+**API**: `require("harness").deactivate()`
+
+
+SESSION API ~
+
+Session API and Examples ~
+
+
+HARNESS.SESSION.OPEN
+
+Open the active profile’s agent terminal.
+
+**API**: `require("harness").session.open(focus, args)`
+
+**focus?**: `boolean` (default: `true`)
+
+**args?**: `string[]` extra launch arguments overriding configured command
+arguments
+
+Examples ~
+
+>lua
+    -- Open and focus
+    require("harness").session.open(true)
+
+    -- Open in background without stealing focus
+    require("harness").session.open(false)
+<
+
+
+HARNESS.SESSION.TOGGLE
+
+Toggle terminal visibility for the active profile, opening a session if none is
+running.
+
+**API**: `require("harness").session.toggle()`
+
+
+HARNESS.SESSION.FOCUS
+
+Focus the active session, opening one if none is running.
+
+**API**: `require("harness").session.focus()`
+
+
+HARNESS.SESSION.UNFOCUS
+
+Return focus to the last remembered non-harness editor window.
+
+**API**: `require("harness").session.unfocus()`
+
+**returns**: `boolean` ok, `string?` err
+
+
+HARNESS.SESSION.TEARDOWN
+
+Close the active profile’s terminal session and reset the send queue.
+
+**API**: `require("harness").session.teardown()`
+
+
+HARNESS.SESSION.TEARDOWN_ALL
+
+Close all tracked sessions across all profiles without changing the active
+profile.
+
+**API**: `require("harness").session.teardown_all()`
+
+
+HARNESS.SESSION.IS_RUNNING
+
+Return whether the active profile has a live terminal session.
+
+**API**: `require("harness").session.is_running()`
+
+**returns**: `boolean`
+
+
+HARNESS.SESSION.IS_FOCUSED
+
+Return whether editor focus is currently inside the active profile’s
+terminal.
+
+**API**: `require("harness").session.is_focused()`
+
+**returns**: `boolean`
+
+
+HARNESS.SESSION.IS_VISIBLE
+
+Return whether a profile’s terminal is displayed on the current tabpage.
+
+**API**: `require("harness").session.is_visible(profile)`
+
+**profile?**: `harness.ProfileConfig` (default: active profile)
+
+**returns**: `boolean`
+
+
+HARNESS.SESSION.RESTORE
+
+Restore a visible terminal to its configured split size or native float
+geometry.
+
+**API**: `require("harness").session.restore(profile)`
+
+**profile?**: `harness.ProfileConfig` (default: active profile)
+
+Examples ~
+
+>lua
+    -- Restore the active profile's terminal size
+    require("harness").session.restore()
+
+    -- Restore a specific profile's terminal
+    local profiles = require("harness").profiles.get_profiles()
+    if require("harness").session.is_visible(profiles.codex) then
+      require("harness").session.restore(profiles.codex)
+    end
+<
+
+
+PROFILES API ~
+
+Profiles API and Examples ~
+
+
+HARNESS.PROFILES.GET_ACTIVE
+
+Return a copy of the currently active profile configuration.
+
+**API**: `require("harness").profiles.get_active()`
+
+**returns**: `harness.ProfileConfig?`
+
+Examples ~
+
+>lua
+    local active = require("harness").profiles.get_active()
+    if active then
+      vim.notify("Active profile: " .. active.profile_name)
+    end
+<
+
+
+HARNESS.PROFILES.SET_ACTIVE
+
+Switch the active profile without stopping existing sessions, swapping
+per-profile global keymaps.
+
+**API**: `require("harness").profiles.set_active(identifier, launch_overrides)`
+
+**identifier**: `string` profile key from `setup({ profiles = ... })`
+
+**launch_overrides?**: `harness.ProfileLaunch` (`{ cmd?, cwd?, env? }`)
+
+**returns**: `boolean` ok, `string?` err
+
+Examples ~
+
+>lua
+    -- Switch to a named profile
+    local ok, err = require("harness").profiles.set_active("codex")
+    if not ok then
+      vim.notify(err, vim.log.levels.ERROR)
+    end
+
+    -- Switch with a one-time working directory override
+    require("harness").profiles.set_active("default", {
+      cwd = vim.fn.expand("~"),
+    })
+<
+
+
+HARNESS.PROFILES.GET_PROFILES
+
+Return a map of all resolved profile configurations keyed by profile
+identifier.
+
+**API**: `require("harness").profiles.get_profiles()`
+
+**returns**: `table<string, harness.ProfileConfig>`
+
+
+PROMPT BUILDER API ~
+
+Prompt Builder API and Examples ~
+
+
+HARNESS.PROMPT_BUILDER.ADD
+
+Append a text fragment to the pending prompt buffer.
+
+**API**: `require("harness").prompt_builder.add(text)`
+
+**text**: `string`
+
+**returns**: `boolean` ok, `string?` err
+
+
+HARNESS.PROMPT_BUILDER.ADD_FILE
+
+Format the current buffer (or an explicit buffer/path) as an `@path` reference
+and append it to the prompt buffer.
+
+**API**: `require("harness").prompt_builder.add_file(opts)`
+
+**opts?**: `table`
+
+- **bufnr?**: `integer` buffer number override
+- **path?**: `string` explicit file path override
+
+**returns**: `boolean` ok, `string?` err
+
+Examples ~
+
+>lua
+    local pb = require("harness").prompt_builder
+    pb.clear()
+    pb.add("Review this file: ")
+    local ok, err = pb.add_file()
+    if ok then
+      pb.send()
+    end
+<
+
+
+HARNESS.PROMPT_BUILDER.ADD_SELECTION
+
+Format the current visual selection (or an explicit range) and append it to the
+prompt buffer.
+
+**API**: `require("harness").prompt_builder.add_selection(opts)`
+
+**opts?**: `table`
+
+- **line1?**: `integer` start line
+- **line2?**: `integer` end line
+- **start_col?**: `integer` start column
+- **end_col?**: `integer` end column
+- **bufnr?**: `integer` buffer number override
+- **visual_mode?**: `string` visual mode override
+- **include_lines?**: `boolean` include selected line contents when `true` (default: `false`, sends `@path#L1-L2` reference only)
+
+**returns**: `boolean` ok, `string?` err
+
+Examples ~
+
+>lua
+    -- Send line-range reference only
+    local pb = require("harness").prompt_builder
+    pb.add_selection()
+    pb.send()
+
+    -- Include the selected source lines
+    pb.add_selection({ include_lines = true })
+    pb.send()
+<
+
+
+HARNESS.PROMPT_BUILDER.CLEAR
+
+Reset the pending prompt buffer.
+
+**API**: `require("harness").prompt_builder.clear()`
+
+**returns**: `boolean` ok
+
+
+HARNESS.PROMPT_BUILDER.PEAK
+
+Return the current list of buffered prompt fragments without clearing them.
+
+**API**: `require("harness").prompt_builder.peak()`
+
+**returns**: `string[]`
+
+
+HARNESS.PROMPT_BUILDER.JOIN
+
+Append an array of prompt fragments to the prompt buffer.
+
+**API**: `require("harness").prompt_builder.join(fragments)`
+
+**fragments**: `string[]`
+
+
+HARNESS.PROMPT_BUILDER.SEND
+
+Paste the buffered prompt into the agent terminal using bracketed paste without
+pressing Enter.
+
+**API**: `require("harness").prompt_builder.send()`
+
+**returns**: `boolean` ok, `string?` err
+
+
+HARNESS.PROMPT_BUILDER.SUBMIT
+
+Paste any buffered prompt and press Enter to submit it. If the prompt buffer is
+empty, presses Enter on the active terminal input.
+
+**API**: `require("harness").prompt_builder.submit()`
+
+**returns**: `boolean` ok, `string?` err
+
+Examples ~
+
+>lua
+    local pb = require("harness").prompt_builder
+    pb.clear()
+    pb.add("/readonly")
+    pb.submit()
+<
+
+
+INPUT API ~
+
+Input API and Examples ~
+
+
+HARNESS.INPUT.CLEAR
+
+Send `<C-c>` to clear the active terminal input line.
+
+**API**: `require("harness").input.clear()`
+
+**returns**: `boolean` ok, `string?` err
+
+
+HARNESS.INPUT.COPY
+
+Copy the active terminal input prompt to the unnamed register (`"`).
+
+**API**: `require("harness").input.copy()`
+
+**returns**: `boolean` ok, `string?` err
+
+
+HARNESS.INPUT.GET
+
+Capture and return the active terminal input text.
+
+**API**: `require("harness").input.get()`
+
+**returns**: `boolean` ok, `string?` input
+
+
+HARNESS.INPUT.FEEDKEY
+
+Send a keystroke sequence directly to the agent terminal buffer, temporarily
+focusing and unfocusing if needed.
+
+**API**: `require("harness").input.feedkey(key)`
+
+**key**: `string` Neovim key notation (for example `"<A-m>"`)
+
+**returns**: `boolean` ok, `string?` err
+
+Examples ~
+
+>lua
+    require("harness").input.feedkey("<A-m>")
+<
+
+
+LOGS API ~
+
+Logs API and Examples ~
+
+
+HARNESS.LOGS.GET
+
+Return a snapshot of captured in-memory log entries.
+
+**API**: `require("harness").logs.get()`
+
+**returns**: `harness.LogEntry[]`
+
+
+HARNESS.LOGS.CLEAR
+
+Clear all captured in-memory log entries.
+
+**API**: `require("harness").logs.clear()`
+
+
+BUILTIN API ~
+
+Builtin API and Examples ~
+
+
+HARNESS.BUILTIN.KEYMAPS
+
+Ready-made callback table for `terminal.keymaps` inside `setup()`.
+
+**API**: `require("harness.builtin").keymaps.{action}`
+
+Available actions:
+
+- `toggle`: toggle the terminal window
+- `clear_input`: clear the terminal input (`<C-c>`)
+- `unfocus`: return to the previous editor window
+- `teardown`: close the active terminal session
+- `nav_left`, `nav_down`, `nav_up`, `nav_right`: leave terminal mode and jump to adjacent splits
+
+Examples ~
+
+>lua
+    local km = require("harness.builtin").keymaps
+    require("harness").setup({
+      profiles = {
+        default = {
+          terminal = {
+            keymaps = {
+              ["<C-\\>"] = { mode = { "t", "n" }, action = km.toggle },
+              ["<C-g>"] = { mode = { "t", "n" }, action = km.unfocus },
+              ["<M-BS>"] = { mode = { "t", "n" }, action = km.clear_input },
+              ["<C-x>"] = { mode = { "t", "n" }, action = km.teardown },
+              ["<C-h>"] = { mode = { "t", "n" }, action = km.nav_left },
+              ["<C-j>"] = { mode = { "t", "n" }, action = km.nav_down },
+              ["<C-k>"] = { mode = { "t", "n" }, action = km.nav_up },
+              ["<C-l>"] = { mode = { "t", "n" }, action = km.nav_right },
+            },
+          },
+        },
+      },
+    })
+<
+
+
+HARNESS.BUILTIN.EXECUTE_SLASH_COMMAND
+
+Save any in-progress terminal input to register `"e"`, clear the input, and
+submit `/<command> [args]`.
+
+**API**: `require("harness.builtin").execute_slash_command(opts)`
+
+**opts**: `table`
+
+- **command**: `string` slash command name (leading `/` optional)
+- **args?**: `string` optional arguments string
+
+**returns**: `string?` err
+
+Examples ~
+
+>lua
+    local err = require("harness.builtin").execute_slash_command({
+      command = "review",
+      args = "critical issues",
+    })
+    if err then
+      vim.notify(err, vim.log.levels.ERROR)
+    end
+<
+
+
+HARNESS.BUILTIN.FORMAT_SKILL
+
+Format an agent skill invocation string (`$name` / `$plugin:name` by default,
+or `/name` / `/plugin:name` with `skill_style.SLASH`).
+
+**API**: `require("harness.builtin").format_skill(opts, style)`
+
+**opts**: `table`
+
+- **name**: `string` skill name
+- **plugin?**: `string` optional plugin prefix
+
+**style?**: `harness.AgentSkillStyle`
+(`require("harness.enums.skill_style").DEFAULT` or `.SLASH`)
+
+**returns**: `string?` payload, `string?` err
+
+Examples ~
+
+>lua
+    local builtin = require("harness.builtin")
+    local style = require("harness.enums.skill_style")
+
+    local skill, err = builtin.format_skill({ name = "review" }, style.SLASH)
+    if skill then
+      local pb = require("harness").prompt_builder
+      pb.add(skill)
+      pb.send()
+    end
+<
+
+
+HARNESS.BUILTIN.MENTION_FILE
+
+Submit `/mention <relative-path>` for Codex CLI. Defaults to the current buffer
+path (`%:p`).
+
+**API**: `require("harness.builtin").mention_file(path)`
+
+**path?**: `string`
+
+**returns**: `string?` err
+
+
+HARNESS.BUILTIN.MENTION_DIRECTORY
+
+Submit `/mention <relative-dir>/` for Codex CLI. Defaults to the current buffer
+directory (`%:p:h`).
+
+**API**: `require("harness.builtin").mention_directory(path)`
+
+**path?**: `string`
+
+**returns**: `string?` err
+
+
+HARNESS.BUILTIN.RESUME
+
+Resume an agent session (in-process `/resume` when running, or launching the
+harness’s resume flags when stopped). Auto-detects the harness from
+`launch.cmd` (`claude`, `codex`, `pi`, `agy`, `opencode`).
+
+**API**: `require("harness.builtin").resume(opts)`
+
+**opts?**: `table`
+
+- **harness?**: `harness.AgentHarness` (`require("harness.enums.harness")`: `ANTIGRAVITY`, `CLAUDE`, `CODEX`, `OPENCODE`, `PI`)
+- **last?**: `boolean` resume the most recent session when launching a new process
+
+**returns**: `string?` err
+
+Examples ~
+
+>lua
+    local builtin = require("harness.builtin")
+    local enum = require("harness.enums.harness")
+
+    -- Resume using the active profile's configured CLI
+    builtin.resume()
+
+    -- Resume the last Claude session
+    builtin.resume({ harness = enum.CLAUDE, last = true })
+<
+
+
+HARNESS.BUILTIN.ONE_OFF
+
+Run a callback while the agent terminal is focused, opening or focusing it
+first and automatically unfocusing afterward if it was not previously focused.
+
+**API**: `require("harness.builtin").one_off(fn)`
+
+**fn**: `fun(): nil`
+
+Examples ~
+
+>lua
+    require("harness.builtin").one_off(function()
+      require("harness").input.feedkey("<A-m>")
+    end)
+<
+
+
+INTEGRATIONS                          *harness.nvim-harness.nvim-integrations*
+
+Statusline (lualine.nvim) ~
+
+Display the active profile’s display name in `lualine.nvim`:
+
+>lua
+    function()
+      local profile = require("harness").profiles.get_active()
+      if not profile then
+        return ""
+      end
+      return "Agent: " .. (profile.profile_name or profile.profile_identifier)
+    end
+<
+
+Profile Picker (fzf-lua) ~
+
+Pick and switch profiles interactively with `fzf-lua`:
+
+>lua
+    local function select_profile()
+      local harness = require("harness")
+      local all = harness.profiles.get_profiles()
+      local active = harness.profiles.get_active()
+      local active_id = active and active.profile_identifier
+
+      local ids = vim.tbl_keys(all)
+      table.sort(ids)
+
+      local entries = {}
+      for i, id in ipairs(ids) do
+        local label = all[id].profile_name or id
+        local suffix = id == active_id and " (active)" or ""
+        entries[i] = string.format("%d. %s%s", i, label, suffix)
+      end
+
+      require("fzf-lua").fzf_exec(entries, {
+        prompt = "Harness profile> ",
+        actions = {
+          ["enter"] = function(selected)
+            local idx = tonumber((selected[1] or ""):match("^(%d+)%."))
+            local id = idx and ids[idx]
+            if not id or id == active_id then
+              return
+            end
+            local ok, err = harness.profiles.set_active(id)
+            if not ok then
+              vim.notify(err, vim.log.levels.ERROR)
+            end
+          end,
+        },
+      })
+    end
+<
+
+Resize All Visible Terminals ~
+
+Restore every visible profile terminal to its configured geometry:
+
+>lua
+    local function restore_visible_terminals()
+      local harness = require("harness")
+      for _, profile in pairs(harness.profiles.get_profiles()) do
+        if harness.session.is_visible(profile) then
+          harness.session.restore(profile)
+        end
+      end
+    end
+<
+
+oil.nvim ~
+
+Send the entry or directory under the cursor from an `oil.nvim` buffer:
+
+>lua
+    -- Send file under cursor via prompt_builder
+    local oil = require("oil")
+    local entry = oil.get_cursor_entry()
+    local dir = oil.get_current_dir()
+    if entry and dir then
+      local pb = require("harness").prompt_builder
+      pb.clear()
+      pb.add_file({ path = dir .. entry.name })
+      pb.send()
+    end
+<
+
+For Codex `/mention` bindings and additional recipes (including custom
+`:Harness*` user commands), see doc/recipes.md <doc/recipes.md>.
+
+
+DEVELOPER DOCS                      *harness.nvim-harness.nvim-developer-docs*
+
+- doc/recipes.md <doc/recipes.md>
+- doc/architecture.md <doc/architecture.md>
+- doc/contributing.md <doc/contributing.md>
+- doc/troubleshooting.md <doc/troubleshooting.md>
+
+Generated by panvimdoc <https://github.com/kdheepak/panvimdoc>
+
+vim:tw=78:ts=8:noet:ft=help:norl:

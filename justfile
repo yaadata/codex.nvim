@@ -1,11 +1,16 @@
 set shell := ["bash", "-cu"]
 
 plenary_dir := ".deps/plenary.nvim"
+panvimdoc_dir := ".deps/panvimdoc"
 test_init := "tests/minimal_init.lua"
 
 bootstrap-test-deps:
 	mkdir -p .deps
 	if [ -d "{{plenary_dir}}/.git" ]; then git -C "{{plenary_dir}}" pull --ff-only; else git clone --depth 1 https://github.com/nvim-lua/plenary.nvim "{{plenary_dir}}"; fi
+
+bootstrap-panvimdoc:
+	mkdir -p .deps
+	if [ -d "{{panvimdoc_dir}}/.git" ]; then git -C "{{panvimdoc_dir}}" pull --ff-only; else git clone --depth 1 https://github.com/kdheepak/panvimdoc.git "{{panvimdoc_dir}}"; fi
 
 test: bootstrap-test-deps test-unit test-contract
 
@@ -25,6 +30,16 @@ test-file file:
 
 helptags:
 	nvim --headless -u NONE -i NONE -c 'helptags doc' -c 'qa'
+
+vimdoc: bootstrap-panvimdoc
+	bash "{{panvimdoc_dir}}/panvimdoc.sh" \
+		--project-name harness.nvim \
+		--input-file README.md \
+		--vim-version "NVIM v0.12.0" \
+		--treesitter true \
+		--toc true \
+		--demojify true
+	just helptags
 
 fmt:
 	stylua lua plugin tests

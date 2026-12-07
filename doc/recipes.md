@@ -17,10 +17,10 @@
 
 Most user-facing examples now live in `:help harness.nvim`, especially:
 
-- `|harness-nvim-install|`
-- `|harness-nvim-setup|`
-- `|harness-nvim-keymaps|`
-- `|harness-nvim-examples|`
+- `|harness.nvim-harness.nvim-install|`
+- `|harness.nvim-harness.nvim-quickstart|`
+- `|harness.nvim-harness.nvim-example-setups|`
+- `|harness.nvim-harness.nvim-lua-api|`
 
 Use the helpfile for the lazy.nvim setup example, terminal keymap examples, and
 slash-command examples.
@@ -144,14 +144,14 @@ end, {
 })
 ```
 
-For more slash-command wrapper examples, see `|harness-nvim-examples|`.
+For more examples, see `|harness.nvim-harness.nvim-example-setups|` and
+`|harness.nvim-harness.nvim-lua-api|`.
 
 ## Lua API Recipes
 
 These recipes build custom editor keymaps on top of the public Lua API
-documented in `:help harness.nvim`, especially `|harness.prompt_builder.send|`,
-`|harness.builtin.format_skill|`, `|harness.builtin.execute_slash_command|`,
-`|harness.input.copy|`, and `|harness-nvim-keymaps|`.
+documented in `|harness.nvim-harness.nvim-lua-api|` (see `README.md` or
+`:help harness.nvim`).
 
 <a id="disable-spellcheck"></a>
 
