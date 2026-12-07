@@ -21,10 +21,16 @@ Table of Contents                             *harness.nvim-table-of-contents*
 
 FEATURES                                  *harness.nvim-harness.nvim-features*
 
-- Compose workflows directly in Lua with `session`, `profiles`, `prompt_builder`, `input`, and `logs` APIs.
-- Switch between multiple coding agents (Claude Code, Codex, Pi, Antigravity, OpenCode, or any CLI) with named launch profiles.
-- Use `harness.builtin` for terminal keymap helpers, slash commands, skill formatting, file/directory mentions, resume flows, and focus-preserving one-off actions.
-- Run with the native terminal provider (`vsplit`, `hsplit`, `float`) or `snacks.terminal`.
+- Compose workflows the way you work with flexible Lua APIs. The plugin doesn’t
+    assume what you want but provides the building blocks so your harness’ works
+    the way you expect within neovim.
+- Switch between multiple coding harness’ (Claude Code, Codex, Pi, Antigravity,
+    OpenCode, or any CLI) at the press of a keymap.
+- Use `harness.builtin` for terminal keymap helpers, slash commands, skill
+    formatting, file/directory mentions, resume flows, and focus-preserving
+    one-off actions.
+- Run with the native terminal provider (`vsplit`, `hsplit`, `float`) or
+    `snacks.terminal`.
 
 
 REQUIREMENTS                          *harness.nvim-harness.nvim-requirements*
@@ -40,7 +46,7 @@ lazy.nvim ~
 >lua
     {
       url = "https://codeberg.org/yaadata/harness.nvim.git",
-      version = "2.0.0-beta.7",
+      version = "2.0.0-rc.1",
       lazy = false,
       opts = {},
       config = function(_, opts)
@@ -94,7 +100,7 @@ Minimal ~
 >lua
     {
       url = "https://codeberg.org/yaadata/harness.nvim.git",
-      version = "2.0.0-beta.7",
+      version = "2.0.0-rc.1",
       lazy = false,
       keys = {
         {
@@ -163,7 +169,7 @@ keymaps, and different window layouts:
 >lua
     {
       url = "https://codeberg.org/yaadata/harness.nvim.git",
-      version = "2.0.0-beta.7",
+      version = "2.0.0-rc.1",
       lazy = false,
       keys = {
         {
@@ -308,7 +314,7 @@ keymaps, and different window layouts:
             },
             research = {
               profile_name = "Pi (Research)",
-              launch = { cmd = { "pi", "--model", "gemini-2.5-pro" } },
+              launch = { cmd = { "pi", "--model", "gpt-6.2-sol", "--thinking", "high" } },
               terminal = {
                 provider_opts = {
                   native = { window = "float" },
@@ -364,11 +370,19 @@ CONFIGURATION                        *harness.nvim-harness.nvim-configuration*
     })
 <
 
-- **Profile inheritance**: Named profiles inherit `auto_start`, `launch` (`cmd`, `cwd`, `env`), and `terminal` from `default` (`terminal.keymaps` replaces inherited bindings when supplied). Set `launch.cwd = false` to clear an inherited directory and use Neovim’s `cwd`.
-- **profile_name**: Optional display name per profile; defaults to the profile key and does not inherit from `default`.
-- **Global keymaps**: Belong only to the profile that defines them and swap automatically when switching profiles.
-- **auto_start**: Only the active profile auto-starts (without taking focus) if no restorable session is found.
-- **Full defaults & types**: See defaults.lua <lua/harness/internal/config/defaults.lua> and types.lua <lua/harness/types.lua>.
+- **Profile inheritance**: Named profiles inherit `auto_start`, `launch` (`cmd`,
+    `cwd`, `env`), and `terminal` from `default` (`terminal.keymaps` replaces
+    inherited bindings when supplied). Set `launch.cwd = false` to clear an
+    inherited directory and use Neovim’s `cwd`.
+- **profile_name**: Optional display name per profile; defaults to the profile
+    key and does not inherit from `default`.
+- **Global keymaps**: Belong only to the profile that defines them and swap
+    automatically when switching profiles.
+- **auto_start**: Only the active profile auto-starts (without taking focus)
+    if no restorable session is found.
+- **Full defaults & types**: See
+    defaults.lua <lua/harness/internal/config/defaults.lua> and
+    types.lua <lua/harness/types.lua>.
 
 
 LUA API                                    *harness.nvim-harness.nvim-lua-api*
@@ -654,7 +668,8 @@ prompt buffer.
 - **end_col?**: `integer` end column
 - **bufnr?**: `integer` buffer number override
 - **visual_mode?**: `string` visual mode override
-- **include_lines?**: `boolean` include selected line contents when `true` (default: `false`, sends `@path#L1-L2` reference only)
+- **include_lines?**: `boolean` include selected line contents when `true`
+    (default: `false`, sends `@path#L1-L2` reference only)
 
 **returns**: `boolean` ok, `string?` err
 
@@ -816,7 +831,8 @@ Available actions:
 - `clear_input`: clear the terminal input (`<C-c>`)
 - `unfocus`: return to the previous editor window
 - `teardown`: close the active terminal session
-- `nav_left`, `nav_down`, `nav_up`, `nav_right`: leave terminal mode and jump to adjacent splits
+- `nav_left`, `nav_down`, `nav_up`, `nav_right`: leave terminal mode and jump to
+    adjacent splits
 
 Examples ~
 
@@ -936,8 +952,10 @@ harness’s resume flags when stopped). Auto-detects the harness from
 
 **opts?**: `table`
 
-- **harness?**: `harness.AgentHarness` (`require("harness.enums.harness")`: `ANTIGRAVITY`, `CLAUDE`, `CODEX`, `OPENCODE`, `PI`)
-- **last?**: `boolean` resume the most recent session when launching a new process
+- **harness?**: `harness.AgentHarness` (`require("harness.enums.harness")`:
+    `ANTIGRAVITY`, `CLAUDE`, `CODEX`, `OPENCODE`, `PI`)
+- **last?**: `boolean` resume the most recent session when launching a new
+    process
 
 **returns**: `string?` err
 

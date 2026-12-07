@@ -12,19 +12,17 @@
 
 ![any agent within neovim session](images/harness.png "harness.nvim")
 
-| **Primary home:** [Codeberg](https://codeberg.org/yaadata/harness.nvim) | Mirrored on [GitHub](https://github.com/yaadata/harness.nvim) |
-| :---------------------------------------------------------------------: | :-----------------------------------------------------------: |
-
 </div>
 
 <!-- panvimdoc-ignore-end -->
 
 ## Features
 
-- Compose workflows directly in Lua with `session`, `profiles`,
-  `prompt_builder`, `input`, and `logs` APIs.
-- Switch between multiple coding agents (Claude Code, Codex, Pi, Antigravity,
-  OpenCode, or any CLI) with named launch profiles.
+- Compose workflows the way you work with flexible Lua APIs. The plugin doesn't
+  assume what you want but provides the building blocks so your harness' works
+  the way you expect within neovim.
+- Switch between multiple coding harness' (Claude Code, Codex, Pi, Antigravity,
+  OpenCode, or any CLI) at the press of a keymap.
 - Use `harness.builtin` for terminal keymap helpers, slash commands, skill
   formatting, file/directory mentions, resume flows, and focus-preserving
   one-off actions.
@@ -41,7 +39,7 @@
 > [!CAUTION]
 > You are reading the `main` branch README. Install details may differ from
 > tagged releases. The current v2 beta release tag is
-> [`2.0.0-beta.7`](https://codeberg.org/yaadata/harness.nvim/src/tag/v2.0.0-beta.7).
+> [`2.0.0-rc.1`](https://codeberg.org/yaadata/harness.nvim/src/tag/v2.0.0-rc.1).
 > For version-accurate instructions, read the README for your target tag from
 > [Codeberg releases](https://codeberg.org/yaadata/harness.nvim/releases).
 
@@ -55,7 +53,7 @@
 ```lua
 {
   url = "https://codeberg.org/yaadata/harness.nvim.git",
-  version = "2.0.0-beta.7",
+  version = "2.0.0-rc.1",
   lazy = false,
   opts = {},
   config = function(_, opts)
@@ -110,7 +108,7 @@ These examples assume [lazy.nvim](https://github.com/folke/lazy.nvim).
 ```lua
 {
   url = "https://codeberg.org/yaadata/harness.nvim.git",
-  version = "2.0.0-beta.7",
+  version = "2.0.0-rc.1",
   lazy = false,
   keys = {
     {
@@ -182,7 +180,7 @@ keymaps, and different window layouts:
 ```lua
 {
   url = "https://codeberg.org/yaadata/harness.nvim.git",
-  version = "2.0.0-beta.7",
+  version = "2.0.0-rc.1",
   lazy = false,
   keys = {
     {
