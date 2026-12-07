@@ -1,1 +1,2 @@
 std = "selene_std"
+exclude = ["lua/codex/_vendor/**"]
