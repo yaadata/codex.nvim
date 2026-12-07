@@ -12,9 +12,9 @@ local defaults = {
     provider = "auto",
     auto_close = true,
     startup = {
-      timeout_ms = 2000,
-      retry_interval_ms = 50,
-      grace_ms = 800,
+      timeout_ms = 2800,
+      retry_interval_ms = 150,
+      grace_ms = 1600,
     },
     keymaps = {
       -- User-defined terminal-local keymaps (empty by default).

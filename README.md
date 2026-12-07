@@ -881,7 +881,7 @@ require("harness").setup({
 
 #### `harness.builtin.execute_slash_command`
 
-Save any in-progress terminal input to register `"e"`, clear the input, and
+Save any in-progress harness input to register `"e"`, clear the input, and
 submit `/<command> [args]`.
 
 **API**: `require("harness.builtin").execute_slash_command(opts)`
