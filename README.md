@@ -39,7 +39,7 @@
 > [!CAUTION]
 > You are reading the `main` branch README. Install details may differ from
 > tagged releases. The current v2 beta release tag is
-> [`2.0.0-rc.1`](https://codeberg.org/yaadata/harness.nvim/src/tag/v2.0.0-rc.1).
+> [`2.0.0`](https://codeberg.org/yaadata/harness.nvim/src/tag/v2.0.0).
 > For version-accurate instructions, read the README for your target tag from
 > [Codeberg releases](https://codeberg.org/yaadata/harness.nvim/releases).
 
@@ -53,7 +53,7 @@
 ```lua
 {
   url = "https://codeberg.org/yaadata/harness.nvim.git",
-  version = "2.0.0-rc.1",
+  version = "2.0.0",
   lazy = false,
   opts = {},
   config = function(_, opts)
@@ -108,7 +108,7 @@ These examples assume [lazy.nvim](https://github.com/folke/lazy.nvim).
 ```lua
 {
   url = "https://codeberg.org/yaadata/harness.nvim.git",
-  version = "2.0.0-rc.1",
+  version = "2.0.0",
   lazy = false,
   keys = {
     {
@@ -180,7 +180,7 @@ keymaps, and different window layouts:
 ```lua
 {
   url = "https://codeberg.org/yaadata/harness.nvim.git",
-  version = "2.0.0-rc.1",
+  version = "2.0.0",
   lazy = false,
   keys = {
     {
