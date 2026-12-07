@@ -4,14 +4,14 @@ local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
 describe("codex.builtin mention_directory", function()
-  local original_defer_fn
+  local original_async
   local original_expand
   local original_fnamemodify
   local original_setreg
   local original_notify
 
   before_each(function()
-    original_defer_fn = vim.defer_fn
+    original_async = package.loaded["codex.internal.async"]
     original_expand = vim.fn.expand
     original_fnamemodify = vim.fn.fnamemodify
     original_setreg = vim.fn.setreg
@@ -20,7 +20,7 @@ describe("codex.builtin mention_directory", function()
   end)
 
   after_each(function()
-    vim.defer_fn = original_defer_fn
+    package.loaded["codex.internal.async"] = original_async
     vim.fn.expand = original_expand
     vim.fn.fnamemodify = original_fnamemodify
     vim.fn.setreg = original_setreg
@@ -29,7 +29,7 @@ describe("codex.builtin mention_directory", function()
 
   local function setup_terminal(lines, overrides)
     local env = setup_with_deps(overrides)
-    vim.defer_fn = env.fake_vim.defer_fn
+    package.loaded["codex.internal.async"] = env.fake_async
     vim.fn.expand = function(expr, ...)
       if expr == "%:p" or expr == "%:p:h" then
         return env.fake_vim.fn.expand(expr)

@@ -5,15 +5,15 @@ local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
 describe("codex.init runtime launch profiles", function()
-  local original_defer_fn
+  local original_async
 
   before_each(function()
-    original_defer_fn = vim.defer_fn
+    original_async = package.loaded["codex.internal.async"]
     package.loaded["codex"] = nil
   end)
 
   after_each(function()
-    vim.defer_fn = original_defer_fn
+    package.loaded["codex.internal.async"] = original_async
   end)
 
   local function run_all_scheduled(fake_vim)
@@ -571,7 +571,7 @@ describe("codex.init runtime launch profiles", function()
       assert.same({ "--continue" }, env.provider.open_calls[2].args)
 
       -- Non-last without explicit opts.harness uses slash-command path with configured argv
-      vim.defer_fn = env.fake_vim.defer_fn
+      package.loaded["codex.internal.async"] = env.fake_async
       env.provider.get_bufnr_fn = function()
         return 77
       end

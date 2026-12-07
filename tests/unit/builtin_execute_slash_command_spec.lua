@@ -4,18 +4,18 @@ local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
 describe("codex.builtin execute_slash_command", function()
-  local original_defer_fn
+  local original_async
   local original_setreg
   local original_notify
   before_each(function()
-    original_defer_fn = vim.defer_fn
+    original_async = package.loaded["codex.internal.async"]
     original_setreg = vim.fn.setreg
     original_notify = vim.notify
     package.loaded["codex"] = nil
   end)
 
   after_each(function()
-    vim.defer_fn = original_defer_fn
+    package.loaded["codex.internal.async"] = original_async
     vim.fn.setreg = original_setreg
     vim.notify = original_notify
   end)
@@ -54,7 +54,7 @@ describe("codex.builtin execute_slash_command", function()
 
   local function setup_terminal(lines, overrides)
     local env = setup_with_deps(overrides)
-    vim.defer_fn = env.fake_vim.defer_fn
+    package.loaded["codex.internal.async"] = env.fake_async
     vim.fn.setreg = env.fake_vim.fn.setreg
     vim.notify = env.fake_vim.notify
     env.codex.session.open(false)
@@ -100,10 +100,11 @@ describe("codex.builtin execute_slash_command", function()
     local env = setup_terminal()
 
     -- ========= [A]ct     =========
-    local err = builtin.execute_slash_command({ command = "/permissions" })
+    local err, extra = builtin.execute_slash_command({ command = "/permissions" })
 
     -- ========= [A]ssert  =========
     assert.is_nil(err)
+    assert.is_nil(extra)
     assert_dispatch(env, "permissions")
   end)
 
@@ -155,7 +156,7 @@ describe("codex.builtin execute_slash_command", function()
   it("starts a session and submits the command when no session is running", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps({ profiles = { default = { auto_start = false } } })
-    vim.defer_fn = env.fake_vim.defer_fn
+    package.loaded["codex.internal.async"] = env.fake_async
     vim.fn.setreg = env.fake_vim.fn.setreg
 
     -- ========= [A]ct     =========

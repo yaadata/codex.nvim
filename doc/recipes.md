@@ -314,25 +314,30 @@ end, { desc = "Codex: Copy prompt input" })
 ### Copy the latest Codex response with `/copy`
 
 Use the slash-command wrapper when you want the same flow as typing `/copy`
-inside the terminal.
+inside the terminal. On Neovim 0.13+ you can use native `vim.async`; on Neovim
+0.12 install [`lewis6991/async.nvim`](https://github.com/lewis6991/async.nvim)
+and fall back with `local async = vim.async or require("async")`.
 
 ```lua
 vim.keymap.set("n", "<leader>ayr", function()
   local codex = require("codex")
-  local ok, err = codex.execute_slash_command({ command = "copy" })
-  if not ok then
+  local builtin = require("codex.builtin")
+  local async = vim.async or require("async")
+  local err = builtin.execute_slash_command({ command = "copy" })
+  if err then
     vim.notify(
-      ("Codex: failed to copy latest response%s"):format(err and (": " .. err) or ""),
+      ("Codex: failed to copy latest response: %s"):format(err),
       vim.log.levels.ERROR
     )
     return
   end
 
-  vim.defer_fn(function()
-    if codex.is_focused() then
-      codex.unfocus()
+  async.run(function()
+    async.sleep(350)
+    if codex.session.is_focused() then
+      codex.session.unfocus()
     end
-  end, 300)
+  end)
 end, { desc = "Codex: Copy latest response" })
 ```
 
@@ -358,6 +363,8 @@ return {
   },
   config = function()
     local oil = require("oil")
+    -- Uses native `vim.async` on Neovim 0.13+, or `lewis6991/async.nvim` on 0.12.
+    local async = vim.async or require("async")
     local function warn(msg)
       vim.notify(msg, vim.log.levels.WARN)
     end
@@ -385,9 +392,10 @@ return {
               return
             end
 
-            vim.defer_fn(function()
+            async.run(function()
+              async.sleep(500)
               oil.toggle_float(dir)
-            end, 500)
+            end)
           end,
         },
         ["<A-S-m>"] = {
@@ -406,9 +414,10 @@ return {
               return
             end
 
-            vim.defer_fn(function()
+            async.run(function()
+              async.sleep(500)
               oil.toggle_float(dir)
-            end, 500)
+            end)
           end,
         },
         ["<A-s>"] = {

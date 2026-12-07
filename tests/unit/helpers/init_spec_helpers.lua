@@ -330,7 +330,6 @@ local function make_fake_vim()
   local buf_valid = { [1] = true }
   local current_win = 1
   local scheduled = {}
-  local deferred = {}
   local runtime = { now = 0 }
 
   local function fire_autocmd(event)
@@ -352,25 +351,6 @@ local function make_fake_vim()
         autocmd.spec.callback({ event = event })
       end
     end
-  end
-
-  local function run_next_deferred()
-    if #deferred == 0 then
-      return false
-    end
-    local next_timer = table.remove(deferred, 1)
-    runtime.now = runtime.now + next_timer.delay_ms
-    next_timer.cb()
-    return true
-  end
-
-  local function run_all_deferred(limit)
-    local max_runs = limit or 100
-    local runs = 0
-    while runs < max_runs and run_next_deferred() do
-      runs = runs + 1
-    end
-    return runs
   end
 
   ---@class tests.InitSpecVim
@@ -518,9 +498,6 @@ local function make_fake_vim()
     schedule = function(cb)
       table.insert(scheduled, cb)
     end,
-    defer_fn = function(cb, delay_ms)
-      table.insert(deferred, { cb = cb, delay_ms = delay_ms })
-    end,
     uv = {
       now = function()
         return runtime.now
@@ -535,11 +512,8 @@ local function make_fake_vim()
     _setreg_calls = setreg_calls,
     _notify_calls = notify_calls,
     _scheduled = scheduled,
-    _deferred = deferred,
     _runtime = runtime,
     _fire_autocmd = fire_autocmd,
-    _run_next_deferred = run_next_deferred,
-    _run_all_deferred = run_all_deferred,
     _set_buf_lines = function(bufnr, lines)
       buf_valid[bufnr] = true
       buf_lines[bufnr] = vim.deepcopy(lines)
@@ -588,12 +562,116 @@ local function make_fake_vim()
   return fake_vim
 end
 
+---@param runtime? { now: number }
+local function make_fake_async(runtime)
+  local pending = {}
+
+  local function run_next_sleep()
+    if #pending == 0 then
+      return false
+    end
+
+    local next_step = table.remove(pending, 1)
+    if runtime then
+      runtime.now = runtime.now + (next_step.delay_ms or 0)
+    end
+    if next_step.closed then
+      return true
+    end
+    local ok, err = coroutine.resume(next_step.co)
+    if not ok then
+      error(err, 0)
+    end
+    return true
+  end
+
+  local function run_all_sleeps(limit)
+    local max_runs = limit or 100
+    local runs = 0
+    while runs < max_runs and run_next_sleep() do
+      runs = runs + 1
+    end
+    return runs
+  end
+
+  local function run(fn, ...)
+    local args = { ... }
+    local done = false
+    local callbacks = {}
+
+    local function notify_complete(err)
+      for _, cb in ipairs(callbacks) do
+        cb(err)
+      end
+      callbacks = {}
+    end
+
+    local co = coroutine.create(function()
+      local ok, err = pcall(fn, unpack(args))
+      done = true
+      notify_complete(ok and nil or err)
+      if not ok then
+        error(err, 0)
+      end
+    end)
+
+    local task = {
+      close = function()
+        if not done then
+          done = true
+          for _, step in ipairs(pending) do
+            if step.co == co then
+              step.closed = true
+            end
+          end
+          notify_complete("cancelled")
+        end
+      end,
+      detach = function(self)
+        return self
+      end,
+      on_complete = function(_, cb)
+        if done then
+          cb()
+          return function() end
+        end
+        table.insert(callbacks, cb)
+        return function() end
+      end,
+    }
+
+    local ok, err = coroutine.resume(co)
+    if not ok then
+      error(err, 0)
+    end
+    return task
+  end
+
+  local function sleep(delay_ms)
+    local co = coroutine.running()
+    if not co then
+      error("fake_async.sleep must be called inside fake_async.run", 0)
+    end
+    table.insert(pending, { co = co, delay_ms = delay_ms, closed = false })
+    coroutine.yield()
+  end
+
+  return {
+    run = run,
+    sleep = sleep,
+    _pending = pending,
+    _run_next_sleep = run_next_sleep,
+    _run_all_sleeps = run_all_sleeps,
+  }
+end
+
 ---@class tests.InitSpecEnv
 ---@field codex codex.Api
 ---@field provider tests.InitSpecProvider
 ---@field store codex.SessionStore
 ---@field logger tests.InitSpecLogger
 ---@field fake_vim tests.InitSpecVim
+---@field fake_async table
 ---@field formatter tests.InitSpecFormatter
 ---@field selection tests.InitSpecSelection
 ---@field providers tests.InitSpecProviders
@@ -604,6 +682,10 @@ local function setup_with_deps(overrides)
   overrides = overrides or {}
 
   local fake_vim = make_fake_vim()
+  local fake_async = make_fake_async(fake_vim._runtime)
+  fake_vim._deferred = fake_async._pending
+  fake_vim._run_next_deferred = fake_async._run_next_sleep
+  fake_vim._run_all_deferred = fake_async._run_all_sleeps
   local provider = make_provider(fake_vim)
   local store = make_session_store()
   local logger = make_logger()
@@ -623,9 +705,28 @@ local function setup_with_deps(overrides)
 
   ---@type codex.Api
   local codex = require("codex")
-  local setup_overrides = vim.deepcopy(overrides)
-  setup_overrides._provider = nil
-  codex.setup(vim.tbl_deep_extend("force", {
+  local dep_overrides = overrides._deps
+  local setup_overrides = {}
+  for key, value in pairs(overrides) do
+    if key ~= "_provider" and key ~= "_deps" then
+      setup_overrides[key] = vim.deepcopy(value)
+    end
+  end
+  local deps = {
+    async = fake_async,
+    providers = providers,
+    session_store = store,
+    logger = logger,
+    formatter = formatter,
+    selection = selection,
+    vim = fake_vim,
+  }
+  if type(dep_overrides) == "table" then
+    for key, value in pairs(dep_overrides) do
+      deps[key] = value
+    end
+  end
+  local setup_opts = vim.tbl_deep_extend("force", {
     profiles = {
       default = {
         launch = {
@@ -635,15 +736,9 @@ local function setup_with_deps(overrides)
         terminal = { provider = "native" },
       },
     },
-    _deps = {
-      providers = providers,
-      session_store = store,
-      logger = logger,
-      formatter = formatter,
-      selection = selection,
-      vim = fake_vim,
-    },
-  }, setup_overrides))
+  }, setup_overrides)
+  setup_opts._deps = deps
+  codex.setup(setup_opts)
 
   return {
     codex = codex,
@@ -651,18 +746,20 @@ local function setup_with_deps(overrides)
     store = store,
     logger = logger,
     fake_vim = fake_vim,
+    fake_async = fake_async,
     formatter = formatter,
     selection = selection,
     providers = providers,
   }
 end
 
----@param fake_vim table
+---@param target table
 ---@param runs integer
 ---@return nil
-local function run_deferred(fake_vim, runs)
+local function run_deferred(target, runs)
+  local step = target._run_next_sleep or target._run_next_deferred
   for _ = 1, runs do
-    if not fake_vim._run_next_deferred() then
+    if not step() then
       return
     end
   end
@@ -675,6 +772,7 @@ return {
   make_formatter = make_formatter,
   make_selection = make_selection,
   make_fake_vim = make_fake_vim,
+  make_fake_async = make_fake_async,
   setup_with_deps = setup_with_deps,
   run_deferred = run_deferred,
 }

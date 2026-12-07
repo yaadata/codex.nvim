@@ -278,17 +278,19 @@
 -- Queue
 
 ---@class codex.SendQueueOpts
----@field vim table
+---@field async? codex.Async
 ---@field retry_interval_ms integer
 ---@field process fun(item: table): codex.SendResult, codex.Error
 
 ---@class codex.SendQueue
----@field _vim table
+---@field _async codex.Async
 ---@field _retry_interval_ms integer
 ---@field _process fun(item: table): codex.SendResult, codex.Error
 ---@field _items table[]
 ---@field _flush_scheduled boolean
 ---@field _flush_active boolean
+---@field _flush_task codex.AsyncTask|nil
+---@field _generation integer
 
 -- Send dispatch
 

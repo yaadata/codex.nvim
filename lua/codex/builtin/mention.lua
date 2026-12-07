@@ -4,7 +4,7 @@ local codex_path = require("codex.internal.context.path")
 local logger = require("codex.logger")
 
 ---@param path string?
----@return codex.Error
+---@return codex.Error err
 function M.file(path)
   local resolved_path = path
   if resolved_path == nil then
@@ -25,7 +25,7 @@ function M.file(path)
 end
 
 ---@param path string?
----@return codex.Error
+---@return codex.Error err
 function M.directory(path)
   local resolved_path = path
   if resolved_path == nil then

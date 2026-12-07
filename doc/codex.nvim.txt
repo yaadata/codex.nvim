@@ -687,11 +687,11 @@ builtin.resume({opts})                                  *codex.builtin.resume*
     If a session is already running, send `/resume` to it through
     |codex.builtin.execute_slash_command|, even when `opts.last` is true.
 
-    If no session is running and `opts.last` is not true, explicitly selecting
-    `CODEX`, `CLAUDE`, or `PI` opens a focused terminal with that harness's
-    command-line resume arguments. For `ANTIGRAVITY`, `OPENCODE`, or when no
-    harness is specified, start the configured harness and send `/resume`
-    once it is ready.
+    If no session is running and `opts.last` is not true, `CODEX`, `CLAUDE`,
+    and `PI` (whether passed via `opts.harness` or inferred from `launch.cmd`)
+    open a focused terminal with that harness's command-line resume arguments.
+    For `ANTIGRAVITY` and `OPENCODE`, start the configured harness and send
+    `/resume` once it is ready.
 
     Unless `opts.harness` is supplied, harness detection uses the executable
     portion of `launch.cmd`, not its arguments. When launching a new resume

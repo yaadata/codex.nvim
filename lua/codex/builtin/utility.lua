@@ -1,44 +1,64 @@
 local M = {}
 local _DEFAULT_DELAY = 250
+local _START_DELAY = 1050
 
----@param op fun(): nil
----@param delay? integer
-local async_delay = function(op, delay)
-  delay = delay or _DEFAULT_DELAY
-  vim.defer_fn(function()
-    op()
-  end, delay)
-end
 --- one_off runs a one_off function with the agent terminal
 --- harness in focus
 ---@param fn fun(): nil
+---@return nil
 function M.one_off(fn)
   if type(fn) ~= "function" then
-    vim.notify("one_off command input `fn` must be a function")
+    vim.notify("one_off command input `fn` must be a function", vim.log.levels.ERROR)
+    return
   end
   ---@type codex.Api
   local codex = require("codex")
+  local async = require("codex.internal.async")
+  local is_running = codex.session.is_running()
   local is_focused = codex.session.is_focused()
-  if not codex.session.is_running() then
+  local should_unfocus = (not is_running) or not is_focused
+  local restored = false
+
+  local function restore_focus()
+    if restored or not should_unfocus then
+      return
+    end
+    restored = true
+    codex.session.unfocus()
+  end
+
+  local initial_delay
+  if not is_running then
     codex.session.open(true)
-    async_delay(function()
-      fn()
-      async_delay(codex.session.unfocus)
-    end, 1050)
+    initial_delay = _START_DELAY
   else
-    local delay = is_focused and 0 or _DEFAULT_DELAY
+    initial_delay = is_focused and 0 or _DEFAULT_DELAY
     if not is_focused then
       codex.session.focus()
     end
-    async_delay(function()
-      fn()
-      async_delay(function()
-        if not is_focused then
-          codex.session.unfocus()
-        end
-      end)
-    end, delay)
   end
+
+  local task = async.run(function()
+    async.sleep(initial_delay)
+    local ok, err = pcall(fn)
+    if not ok then
+      vim.notify("one_off command failed: " .. tostring(err), vim.log.levels.ERROR)
+      restore_focus()
+      return
+    end
+    async.sleep(_DEFAULT_DELAY)
+    restore_focus()
+  end)
+
+  if type(task.detach) == "function" then
+    task:detach()
+  end
+
+  task:on_complete(function()
+    if not restored and should_unfocus then
+      vim.schedule(restore_focus)
+    end
+  end)
 end
 
 return M

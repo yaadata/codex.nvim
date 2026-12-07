@@ -16,6 +16,7 @@ local profile_config = require("codex.internal.config.profiles")
 local AUGROUP_NAMES = { "codex_focus_tracking", "codex_session_restore" }
 
 local default_deps = {
+  async = require("codex.internal.async"),
   logger = require("codex.logger"),
   providers = require("codex.internal.providers"),
   session_store = require("codex.internal.state.session_store"),
@@ -124,7 +125,7 @@ local function reset_and_replace_send_queue(retry_interval_ms)
   end
 
   state.send_queue = deps.send_queue.new({
-    vim = deps.vim,
+    async = deps.async,
     retry_interval_ms = retry_interval_ms,
     process = function(item)
       return state.send_dispatch.process_pending_send_item(item)
@@ -293,7 +294,7 @@ local function setup(opts)
     end,
   })
   state.send_queue = deps.send_queue.new({
-    vim = deps.vim,
+    async = deps.async,
     retry_interval_ms = state.config.terminal.startup.retry_interval_ms,
     process = function(item)
       return state.send_dispatch.process_pending_send_item(item)
@@ -540,15 +541,18 @@ local prompt_builder = {
         local current_session = deps.session_store.get_active(state.config.profile_identifier)
         return current_session ~= nil and current_session.alive and current_session == sent_session
       end
-      deps.vim.defer_fn(function()
+      deps.async.run(function()
+        deps.async.sleep(delay)
         if not is_submit_still_valid() then
           return
         end
-        local ok, err = press_enter(is_submit_still_valid)
-        if not ok then
-          deps.logger.error("failed to submit prompt: %s", err or "unknown error")
+        local call_ok, enter_ok, enter_err = pcall(press_enter, is_submit_still_valid)
+        if not call_ok then
+          deps.logger.error("failed to submit prompt: %s", tostring(enter_ok))
+        elseif not enter_ok then
+          deps.logger.error("failed to submit prompt: %s", enter_err or "unknown error")
         end
-      end, delay)
+      end)
     end)
   end,
 

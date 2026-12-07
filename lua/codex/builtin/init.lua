@@ -45,8 +45,8 @@ M.keymaps = require("codex.builtin.keymaps")
 ---/code-review critical issues
 ---```
 ---
----@param args codex.ExecuteSlashCommandOpts
----@return codex.Error
+---@param opts codex.ExecuteSlashCommandOpts
+---@return codex.Error err
 M.execute_slash_command = function(opts)
   return require("codex.builtin.slash_command").execute(opts)
 end
@@ -89,7 +89,7 @@ end
 --- This functionality is mainly exclusive to the openai codex harness
 --- https://learn.chatgpt.com/docs/developer-commands?surface=cli#cli-highlight-files-with-mention
 ---@param path string?
----@return codex.Error
+---@return codex.Error err
 M.mention_file = function(path)
   return require("codex.builtin.mention").file(path)
 end
@@ -103,7 +103,7 @@ end
 --- This functionality is mainly exclusive to the openai codex harness
 --- https://learn.chatgpt.com/docs/developer-commands?surface=cli#cli-highlight-files-with-mention
 ---@param path string?
----@return codex.Error
+---@return codex.Error err
 M.mention_directory = function(path)
   return require("codex.builtin.mention").directory(path)
 end
@@ -136,7 +136,7 @@ end
 --- })
 --- ````
 ---@param opts? codex.ResumeOpts
----@return codex.Error
+---@return codex.Error err
 M.resume = function(opts)
   return require("codex.builtin.resume").resume(opts)
 end
@@ -159,6 +159,7 @@ end
 ---
 ---
 ---@param fn fun(): nil
+---@return nil
 M.one_off = function(fn)
   return require("codex.builtin.utility").one_off(fn)
 end

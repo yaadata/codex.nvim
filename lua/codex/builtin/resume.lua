@@ -52,16 +52,14 @@ function M.resume(opts)
   local plugin = require("codex")
   opts = opts or {}
 
-  if
-    (not opts.last and not (supports_non_last_resume[opts.harness] or false))
-    or plugin.session.is_running()
-  then
+  local detected = detect_harness(plugin, opts)
+  if plugin.session.is_running() or (not opts.last and not supports_non_last_resume[detected]) then
     return require("codex.builtin.slash_command").execute({
       command = "resume",
     })
   end
 
-  local build = resume_args[detect_harness(plugin, opts)]
+  local build = resume_args[detected]
   return plugin.session.open(true, build(opts))
 end
 return M

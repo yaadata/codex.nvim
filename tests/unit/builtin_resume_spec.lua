@@ -5,20 +5,20 @@ local setup_with_deps = helpers.setup_with_deps
 local run_deferred = helpers.run_deferred
 
 describe("codex.builtin.resume", function()
-  local original_defer_fn
+  local original_async
 
   before_each(function()
-    original_defer_fn = vim.defer_fn
+    original_async = package.loaded["codex.internal.async"]
     package.loaded["codex"] = nil
   end)
 
   after_each(function()
-    vim.defer_fn = original_defer_fn
+    package.loaded["codex.internal.async"] = original_async
   end)
 
   local function setup_terminal(overrides)
     local env = setup_with_deps(overrides)
-    vim.defer_fn = env.fake_vim.defer_fn
+    package.loaded["codex.internal.async"] = env.fake_async
     env.codex.session.open(false)
     env.provider.get_bufnr_fn = function()
       return 77
@@ -114,14 +114,15 @@ describe("codex.builtin.resume", function()
       end,
     })
 
-    vim.defer_fn = env.fake_vim.defer_fn
+    package.loaded["codex.internal.async"] = env.fake_async
 
     -- ========= [A]ct     =========
-    local err = builtin.resume()
+    local err, extra = builtin.resume({ harness = harness.OPENCODE })
     run_deferred(env.fake_vim, 3)
 
     -- ========= [A]ssert  =========
     assert.is_nil(err)
+    assert.is_nil(extra)
     assert.equal(2, discover_calls)
     assert.equal(0, #env.provider.open_calls)
     assert.equal("restored", env.store.get_active().handle.id)
@@ -129,6 +130,26 @@ describe("codex.builtin.resume", function()
     assert.equal("\27[200~/resume\27[201~", env.provider.send_calls[1].text)
     assert.equal("<termcoded:<CR>>", env.fake_vim._feedkeys_calls[1].keys)
     assert.equal(0, #env.fake_vim._deferred)
+  end)
+
+  it("infers non-last CLI resume arguments from the configured harness", function()
+    -- ========= [A]rrange =========
+    local env = setup_with_deps({
+      profiles = {
+        default = {
+          launch = { cmd = harness.CLAUDE },
+        },
+      },
+    })
+
+    -- ========= [A]ct     =========
+    local err = builtin.resume()
+
+    -- ========= [A]ssert  =========
+    assert.is_nil(err)
+    assert.equal(1, #env.provider.open_calls)
+    assert.same({ "--resume" }, env.provider.open_calls[1].args)
+    assert.is_true(env.provider.open_calls[1].focus)
   end)
 
   it("infers last-resume CLI arguments from the configured harness", function()
@@ -164,7 +185,7 @@ describe("codex.builtin.resume", function()
           },
         },
       })
-      vim.defer_fn = env.fake_vim.defer_fn
+      package.loaded["codex.internal.async"] = env.fake_async
       local ready = false
       env.provider.is_ready_fn = function()
         return ready

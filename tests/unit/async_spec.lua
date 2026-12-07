@@ -105,3 +105,125 @@ describe("codex.internal.async", function()
     assert.same({ "before", "after" }, steps)
   end)
 end)
+
+describe("async runtime behavior", function()
+  local helpers = require("tests.unit.helpers.init_spec_helpers")
+  local builtin = require("codex.builtin")
+  local send_queue_mod = require("codex.internal.runtime.send_queue")
+  local original_notify
+  local original_delay
+
+  before_each(function()
+    original_notify = vim.notify
+    original_delay = vim.g.CODEX_SUBMIT_INPUT_DELAY_MS
+    package.loaded["codex"] = nil
+  end)
+
+  after_each(function()
+    require("codex.logger").clear_logs()
+    vim.notify = original_notify
+    vim.g.CODEX_SUBMIT_INPUT_DELAY_MS = original_delay
+    package.loaded["codex"] = nil
+  end)
+
+  it("runs one_off with focus/unfocus and restores focus on error", function()
+    local env = helpers.setup_with_deps({ _deps = { async = require("codex.internal.async") } })
+    env.fake_vim._set_window_buf(1, 10)
+    env.fake_vim._set_current_win(1)
+    env.provider.get_bufnr_fn = function()
+      return 77
+    end
+    env.provider.focus_fn = function()
+      env.fake_vim._set_window_buf(2, 77)
+      env.fake_vim._set_current_win(2)
+      return true
+    end
+    env.codex.session.open(false)
+
+    local notifications = {}
+    vim.notify = function(msg)
+      table.insert(notifications, msg)
+    end
+
+    assert.is_nil(builtin.one_off("bad"))
+    assert.matches("must be a function", notifications[1], 1, true)
+
+    assert.is_nil(builtin.one_off(function()
+      error("one_off boom")
+    end))
+    assert.equal(2, env.fake_vim._get_current_win())
+    assert.is_true(vim.wait(1000, function()
+      return env.fake_vim._get_current_win() == 1 and #notifications == 2
+    end, 5))
+    assert.matches("one_off boom", notifications[2], 1, true)
+  end)
+
+  it("keeps SendQueue flushing when parent cancels and recovers from processor errors", function()
+    local async = require("codex.internal.async")
+    local ready, attempts, sent, logged = false, 0, {}, {}
+    vim.notify = function(msg)
+      table.insert(logged, msg)
+    end
+    local queue = send_queue_mod.new({
+      async = async,
+      retry_interval_ms = 5,
+      process = function(item)
+        attempts = attempts + 1
+        if item.text == "bad" then
+          if attempts == 1 then
+            return "retry"
+          end
+          error("processor boom")
+        end
+        if not ready then
+          return "retry"
+        end
+        table.insert(sent, item.text)
+        return "sent"
+      end,
+    })
+
+    local parent = async.run(function()
+      queue:submit({ text = "bad" })
+      queue:submit({ text = "good" })
+      async.sleep(200)
+    end)
+    parent:close()
+    ready = true
+
+    assert.is_true(vim.wait(1000, function()
+      return #sent == 1 and #logged >= 1
+    end, 5))
+    assert.same({ "good" }, sent)
+    assert.matches("processor boom", logged[1], 1, true)
+  end)
+
+  it("rejects overlapping slash commands without mutating state until completion", function()
+    vim.g.CODEX_SUBMIT_INPUT_DELAY_MS = 25
+    local env = helpers.setup_with_deps({ _deps = { async = require("codex.internal.async") } })
+    env.codex.session.open(false)
+    env.provider.get_bufnr_fn = function()
+      return 77
+    end
+    env.fake_vim._set_buf_lines(77, { "> " })
+    env.codex.prompt_builder.add("draft")
+
+    assert.is_nil(builtin.execute_slash_command({ command = "review" }))
+    assert.equal(
+      "a slash command is already in progress",
+      builtin.execute_slash_command({ command = "compact" })
+    )
+    assert.equal(0, #env.fake_vim._setreg_calls)
+
+    assert.is_true(vim.wait(1000, function()
+      return #env.fake_vim._feedkeys_calls == 1
+    end, 5))
+    assert.same({ "draft" }, env.codex.prompt_builder.peak())
+    assert.is_true(vim.wait(500, function()
+      return builtin.execute_slash_command({ command = "status" }) == nil
+    end, 5))
+    assert.is_true(vim.wait(1000, function()
+      return #env.fake_vim._feedkeys_calls == 2
+    end, 5))
+  end)
+end)

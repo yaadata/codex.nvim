@@ -1,13 +1,15 @@
 ---@class codex.SendQueue
 local M = {}
 
+local async_mod = require("codex.internal.async")
+local logger = require("codex.logger")
 local result = require("codex.enums.send_result")
 
 ---@class codex.SendQueue
 local Queue = {}
 Queue.__index = Queue
 
---- Schedule a deferred flush of the queue if one is not already pending.
+--- Schedule a detached retry flush of the queue if one is not already pending.
 ---@param self codex.SendQueue
 ---@return nil
 local function schedule_flush(self)
@@ -16,17 +18,21 @@ local function schedule_flush(self)
   end
 
   self._flush_scheduled = true
-  local run = function()
+  local generation = self._generation
+  local worker
+  worker = self._async.run(function()
+    self._async.sleep(self._retry_interval_ms)
+    if self._generation ~= generation or self._flush_task ~= worker then
+      return
+    end
+    self._flush_task = nil
     self._flush_scheduled = false
     self:_flush()
+  end)
+  if type(worker.detach) == "function" then
+    worker:detach()
   end
-
-  if type(self._vim.defer_fn) == "function" then
-    self._vim.defer_fn(run, self._retry_interval_ms)
-    return
-  end
-
-  self._vim.schedule(run)
+  self._flush_task = worker
 end
 
 --- Drain queued items by calling the process callback; stop on retry and reschedule.
@@ -37,18 +43,27 @@ function Queue:_flush()
   end
 
   self._flush_active = true
+  local generation = self._generation
   while true do
     local item = self._items[1]
     if not item then
       break
     end
 
-    local outcome = self._process(item)
-    if outcome == result.RETRY then
-      break
+    local ok, outcome = pcall(self._process, item)
+    if self._generation ~= generation then
+      self._flush_active = false
+      return
     end
 
-    if self._items[1] == item then
+    if not ok then
+      logger.error("send queue processor failed: %s", tostring(outcome))
+      if self._items[1] == item then
+        table.remove(self._items, 1)
+      end
+    elseif outcome == result.RETRY then
+      break
+    elseif self._items[1] == item then
       table.remove(self._items, 1)
     end
   end
@@ -64,7 +79,10 @@ end
 ---@return boolean ok
 ---@return string|nil err
 function Queue:submit(item)
-  local outcome, err = self._process(item)
+  local ok, outcome, err = pcall(self._process, item)
+  if not ok then
+    return false, tostring(outcome)
+  end
   if outcome == result.SENT then
     return true
   end
@@ -84,12 +102,18 @@ function Queue:pending_count()
   return #self._items
 end
 
---- Clear all queued items and reset flush state.
+--- Clear all queued items, cancel any pending flush worker, and reset flush state.
 ---@return nil
 function Queue:reset()
+  self._generation = self._generation + 1
   self._items = {}
   self._flush_scheduled = false
   self._flush_active = false
+  local worker = self._flush_task
+  self._flush_task = nil
+  if worker and type(worker.close) == "function" then
+    worker:close()
+  end
 end
 
 --- Create a new send queue with the given options.
@@ -97,12 +121,14 @@ end
 ---@return codex.SendQueue
 function M.new(opts)
   return setmetatable({
-    _vim = opts.vim,
+    _async = opts.async or async_mod,
     _retry_interval_ms = opts.retry_interval_ms,
     _process = opts.process,
     _items = {},
     _flush_scheduled = false,
     _flush_active = false,
+    _flush_task = nil,
+    _generation = 0,
   }, Queue)
 end
 
