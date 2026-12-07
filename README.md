@@ -8,8 +8,7 @@
 
 <i>Bringing Coding Harness' to Neovim </i>
 
-![pi within neovim session](images/pi_harness.png "codex.nvim")
-![codex within neovim session](images/codex_harness.jpeg "codex.nvim")
+![any agent within neovim session](images/harness.png "codex.nvim")
 
 | **Primary home:** [Codeberg](https://codeberg.org/yaadata/codex.nvim) | Mirrored on [GitHub](https://github.com/yaadata/codex.nvim) |
 | :-------------------------------------------------------------------: | :---------------------------------------------------------: |
@@ -21,8 +20,8 @@
 - 🧩 Compose workflows with session, input, prompt-builder, and log APIs.
 - 🔌 Use `codex.builtin` for agent-specific mentions, slash commands, skills,
   and resume flows.
-- 🌱 Use the native terminal provider or `snacks`, configure profiles, and
-  set up global or terminal-local keymaps.
+- 🌱 Use the native terminal provider or `snacks`, configure profiles, and set
+  up global or terminal-local keymaps.
 - 📚 Use `:help codex.nvim` for configuration, Lua API, and keymap examples.
 
 ## Requirements
@@ -33,7 +32,7 @@
 > [!CAUTION]
 > You are reading the `main` branch README. Install details may differ from
 > tagged releases. The current v2 beta release tag is
-> [`2.0.0-beta.6`](https://codeberg.org/yaadata/codex.nvim/src/tag/v2.0.0-beta.6).
+> [`2.0.0-beta.7`](https://codeberg.org/yaadata/codex.nvim/src/tag/v2.0.0-beta.7).
 > For version-accurate instructions, read the README for your target tag from
 > [Codeberg releases](https://codeberg.org/yaadata/codex.nvim/releases).
 
@@ -42,7 +41,7 @@
 ```lua
 {
   url = "https://codeberg.org/yaadata/codex.nvim.git",
-  version = "2.0.0-beta.6",
+  version = "2.0.0-beta.7",
   lazy = false,
   opts = {},
   config = function(_, opts)
@@ -68,14 +67,14 @@ codex.setup({
 })
 ```
 
-Later, call `require("codex").profiles.set_active("home")` to switch profiles without
-stopping existing sessions.
+Later, call `require("codex").profiles.set_active("home")` to switch profiles
+without stopping existing sessions.
 
-Named profiles inherit `launch` (`cmd`, `cwd`, `env`), `auto_start`, and `terminal`
-from `default`. Optional `profile_name` sets a display name per profile (defaulting
-to the profile identifier without inheriting from `default`). Global `keymaps` are
-per profile and do not inherit. Only the selected profile auto-starts, without
-taking focus.
+Named profiles inherit `launch` (`cmd`, `cwd`, `env`), `auto_start`, and
+`terminal` from `default`. Optional `profile_name` sets a display name per
+profile (defaulting to the profile identifier without inheriting from
+`default`). Global `keymaps` are per profile and do not inherit. Only the
+selected profile auto-starts, without taking focus.
 
 ## Usage
 
