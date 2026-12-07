@@ -105,9 +105,9 @@ local function with_stubbed_vim_api(run)
   end)
   stub(vim.api, "nvim_get_option_value", function(name, opts)
     if name ~= "channel" then
-      return original_get_option_value(name, opts)
+      return original_get_option_value(name, opts or {})
     end
-    return state.buf_channels[opts.buf] or 0
+    return state.buf_channels[opts and opts.buf] or 0
   end)
   stub(vim.keymap, "set", function(mode, lhs, rhs, opts)
     table.insert(keymap_set_calls, {

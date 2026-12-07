@@ -1,5 +1,4 @@
 name: Test
-
 on:
   workflow_dispatch:
   push:
@@ -12,17 +11,21 @@ on:
   pull_request:
     types: [opened, synchronize]
     paths: *applicable_paths
-
 jobs:
   unit:
-    name: Unit Tests
+    name: Unit Tests (${{ matrix.nvim_version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim_version:
+          - v0.12.7
+          - nightly
     steps:
       - name: Checkout code
         uses: https://code.forgejo.org/actions/checkout@v6
         with:
           fetch-depth: 0
-
       - name: Ensure required tools
         shell: bash
         run: |
@@ -30,7 +33,6 @@ jobs:
             wget:wget \
             git:git \
             tar:tar
-
       - name: Install Neovim
         run: |
           case "$(uname -m)" in
@@ -42,7 +44,7 @@ jobs:
               ;;
           esac
 
-          NVIM_VERSION="v0.12.6"
+          NVIM_VERSION="${{ matrix.nvim_version }}"
           NVIM_TARBALL="nvim-linux-${NVIM_ARCH}.tar.gz"
           NVIM_URL="https://github.com/neovim/neovim/releases/download/${NVIM_VERSION}/${NVIM_TARBALL}"
 
@@ -51,7 +53,9 @@ jobs:
           mv "nvim-linux-${NVIM_ARCH}" /opt/nvim
           ln -sf /opt/nvim/bin/nvim /usr/local/bin/nvim
           nvim --version | head -n 1
-
+          if [ "$NVIM_VERSION" = "nightly" ]; then
+            nvim --headless -u NONE -i NONE -c 'lua local ok, val = pcall(function() return vim.async end); if not ok or type(val) ~= "table" then io.stderr:write("expected vim.async on nightly\n"); vim.cmd("cquit 1") end' -c 'qa'
+          fi
       - name: Install Just
         run: |
           case "$(uname -m)" in
@@ -69,24 +73,26 @@ jobs:
 
           wget -qO- "$JUST_URL" | tar xzf - -C /usr/local/bin just
           just --version
-
       - name: Bootstrap test deps
         run: |
           just bootstrap-test-deps
-
       - name: Run unit tests
         run: |
           just test-unit
-
   contract:
-    name: Contract Tests
+    name: Contract Tests (${{ matrix.nvim_version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim_version:
+          - v0.12.6
+          - nightly
     steps:
       - name: Checkout code
         uses: https://code.forgejo.org/actions/checkout@v6
         with:
           fetch-depth: 0
-
       - name: Ensure required tools
         shell: bash
         run: |
@@ -96,12 +102,10 @@ jobs:
             wget:wget \
             git:git \
             tar:tar
-
       - name: Verify Node.js
         run: |
           node --version
           npm --version
-
       - name: Install Neovim
         run: |
           case "$(uname -m)" in
@@ -113,7 +117,7 @@ jobs:
               ;;
           esac
 
-          NVIM_VERSION="v0.12.6"
+          NVIM_VERSION="${{ matrix.nvim_version }}"
           NVIM_TARBALL="nvim-linux-${NVIM_ARCH}.tar.gz"
           NVIM_URL="https://github.com/neovim/neovim/releases/download/${NVIM_VERSION}/${NVIM_TARBALL}"
 
@@ -122,7 +126,9 @@ jobs:
           mv "nvim-linux-${NVIM_ARCH}" /opt/nvim
           ln -sf /opt/nvim/bin/nvim /usr/local/bin/nvim
           nvim --version | head -n 1
-
+          if [ "$NVIM_VERSION" = "nightly" ]; then
+            nvim --headless -u NONE -i NONE -c 'lua local ok, val = pcall(function() return vim.async end); if not ok or type(val) ~= "table" then io.stderr:write("expected vim.async on nightly\n"); vim.cmd("cquit 1") end' -c 'qa'
+          fi
       - name: Install Just
         run: |
           case "$(uname -m)" in
@@ -140,11 +146,9 @@ jobs:
 
           wget -qO- "$JUST_URL" | tar xzf - -C /usr/local/bin just
           just --version
-
       - name: Bootstrap test deps
         run: |
           just bootstrap-test-deps
-
       - name: Run contract tests
         run: |
           just test-contract

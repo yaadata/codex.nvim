@@ -227,9 +227,9 @@ local function with_stubbed_native_env(run)
 
   local function nvim_get_option_value(name, opts)
     if name ~= "channel" then
-      return original_get_option_value(name, opts)
+      return original_get_option_value(name, opts or {})
     end
-    return state.buf_channels[opts.buf] or 0
+    return state.buf_channels[opts and opts.buf] or 0
   end
 
   local function nvim_create_autocmd(event, spec)
@@ -312,11 +312,11 @@ local function with_stubbed_native_env(run)
   stub(vim.api, "nvim_buf_set_var", nvim_buf_set_var)
   stub(vim.api, "nvim_get_option_value", nvim_get_option_value)
   stub(vim.api, "nvim_set_option_value", function(name, value, opts)
-    if (name == "winfixwidth" or name == "winfixheight") and opts.win then
+    if (name == "winfixwidth" or name == "winfixheight") and opts and opts.win then
       state.wins[opts.win][name] = value
       return
     end
-    return original_set_option_value(name, value, opts)
+    return original_set_option_value(name, value, opts or {})
   end)
   stub(vim.api, "nvim_create_autocmd", nvim_create_autocmd)
   stub(vim.api, "nvim_create_augroup", function(name)
