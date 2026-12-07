@@ -323,6 +323,21 @@
 ---@field get_send_queue fun(): codex.SendQueue
 ---@field open_session fun(args: string[], focus: boolean)
 
+---@alias codex.AsyncFn async fun(...: any): ...: any
+
+---@class codex.AsyncTask
+---@field wait fun(self: codex.AsyncTask, timeout?: integer): ...
+---@field pwait fun(self: codex.AsyncTask, timeout?: integer): boolean, ...
+---@field close fun(self: codex.AsyncTask, cb?: fun()): nil
+---@field detach fun(self: codex.AsyncTask): codex.AsyncTask
+---@field on_complete fun(self: codex.AsyncTask, cb: fun(err: any, ...: any)): fun()
+
+---@class codex.Async
+---@field run (fun(fn: codex.AsyncFn, ...: any): codex.AsyncTask)|(fun(name: string, fn: codex.AsyncFn, ...: any): codex.AsyncTask)
+---@field sleep async fun(ms: integer): nil
+---@field await (async fun(task: codex.AsyncTask): ...)|(async fun(fn: fun(cb: fun(...: any)): any): ...)|(async fun(argc: integer, fn: fun(...: any): any, ...: any): ...)
+---@field pawait (async fun(task: codex.AsyncTask): boolean, ...)|(async fun(fn: fun(cb: fun(...: any)): any): boolean, ...)|(async fun(argc: integer, fn: fun(...: any): any, ...: any): boolean, ...)
+
 ---@alias codex.Error string|nil
 
 return {}

@@ -86,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         nvim_version:
-          - v0.12.6
+          - v0.12.7
           - nightly
     steps:
       - name: Checkout code
