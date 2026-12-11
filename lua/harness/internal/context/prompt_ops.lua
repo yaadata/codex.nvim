@@ -188,7 +188,7 @@ function M.capture_prompt_input(get_deps, profiles)
       then
         local normalized = terminal_io.normalize_terminal_line(line):gsub("^%s+", "")
         local tail_has_visible = normalized:sub(2):match("%S") ~= nil
-        local marker_only = normalized:match("^[^%w/%s]+%s*$") ~= nil
+        local marker_only = normalized:match("^[^%w/]+$") ~= nil
         if
           normalized ~= ""
           and normalized:sub(1, 1):find("[%w/]") == nil

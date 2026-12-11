@@ -55,7 +55,7 @@ function M.execute(opts)
     local capture_ok
     capture_ok, current_input = harness.input.get()
     if not capture_ok then
-      return "failed to capture current input"
+      current_input = ""
     end
   end
   current_input = current_input or ""

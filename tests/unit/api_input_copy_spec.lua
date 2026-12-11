@@ -114,6 +114,25 @@ describe("harness.init public api input.copy", function()
     assert.equal(0, #env.fake_vim._setreg_calls)
   end)
 
+  it("returns false when prompt has a known placeholder at input start", function()
+    -- ========= [A]rrange =========
+    local env = setup_with_deps()
+    env.harness.session.open(false)
+    env.provider.get_bufnr_fn = function()
+      return 77
+    end
+    env.fake_vim._set_buf_lines(77, { '❯ Try "fix typecheck errors"' })
+    env.fake_vim._set_buf_cursor(77, 1702, 1, 3)
+
+    -- ========= [A]ct     =========
+    local ok, err = env.harness.input.copy()
+
+    -- ========= [A]ssert  =========
+    assert.is_false(ok)
+    assert.equal("no prompt input to copy", err)
+    assert.equal(0, #env.fake_vim._setreg_calls)
+  end)
+
   it("returns false when prompt input capture is uncertain", function()
     -- ========= [A]rrange =========
     local env = setup_with_deps()

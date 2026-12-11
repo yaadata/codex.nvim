@@ -260,15 +260,36 @@ describe("harness.builtin execute_slash_command", function()
     assert.equal(0, #env.fake_vim._setreg_calls)
   end)
 
-  it("returns an error when prompt input is uncertain", function()
+  it("treats Claude placeholder at input start as empty input", function()
+    local env = setup_terminal({ '❯ Try "fix typecheck errors"' })
+    env.fake_vim._set_buf_cursor(77, 1702, 1, 3)
+
+    local err = builtin.execute_slash_command({ command = "resume" })
+
+    assert.is_nil(err)
+    assert_dispatch(env, "resume")
+    assert.equal(0, #env.fake_vim._setreg_calls)
+  end)
+
+  it("treats box-drawing border lines at cursor as empty input", function()
+    local env = setup_terminal({ "│          │" })
+    env.fake_vim._set_buf_cursor(77, 1702, 1, 2)
+
+    local err = builtin.execute_slash_command({ command = "resume" })
+
+    assert.is_nil(err)
+    assert_dispatch(env, "resume")
+    assert.equal(0, #env.fake_vim._setreg_calls)
+  end)
+
+  it("dispatches slash command when prompt input capture is uncertain", function()
     local env = setup_terminal({ "> draft instructions" })
     env.fake_vim._set_buf_cursor(77, 1702, 1, 0)
 
     local err = builtin.execute_slash_command({ command = "compact" })
 
-    assert.equal("failed to capture current input", err)
-    assert.equal(0, #env.provider.send_calls)
-    assert.equal(0, #env.fake_vim._deferred)
+    assert.is_nil(err)
+    assert_dispatch(env, "compact")
     assert.equal(0, #env.fake_vim._setreg_calls)
   end)
 
@@ -286,7 +307,7 @@ describe("harness.builtin execute_slash_command", function()
     assert.equal(0, #env.fake_vim._deferred)
   end)
 
-  it("returns an error when capture is unavailable for an alive-session buffer", function()
+  it("dispatches slash command when capture is unavailable for an alive-session buffer", function()
     local env = setup_terminal()
     env.provider.get_bufnr_fn = function()
       return nil
@@ -294,9 +315,8 @@ describe("harness.builtin execute_slash_command", function()
 
     local err = builtin.execute_slash_command({ command = "permissions" })
 
-    assert.equal("failed to capture current input", err)
-    assert.equal(0, #env.provider.send_calls)
-    assert.equal(0, #env.fake_vim._deferred)
+    assert.is_nil(err)
+    assert_dispatch(env, "permissions")
     assert.equal(0, #env.fake_vim._setreg_calls)
   end)
 

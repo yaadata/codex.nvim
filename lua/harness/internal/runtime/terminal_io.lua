@@ -15,14 +15,33 @@ local COMPACT_PROMPT_MARKERS = {
 }
 
 local PROMPT_PLACEHOLDERS = {
-  ["ask codex to do anything"] = true,
+  ["ask codex to do anything"] = true, -- Codex
+  ["ask anything..."] = true, -- OpenCode
+}
+
+local PROMPT_PLACEHOLDER_PATTERNS = {
+  '^try%s+".*"$', -- Claude Code (e.g. `Try "fix typecheck errors"`)
+  "^ask%s+codex%s+", -- Codex
+  "^use%s+/", -- Codex (e.g. `Use /skills to list available skills`)
 }
 
 ---Checks whether input matches a known prompt placeholder, ignoring case.
 ---@param input string
 ---@return boolean
 function M.is_prompt_placeholder(input)
-  return PROMPT_PLACEHOLDERS[input:lower()] == true
+  if type(input) ~= "string" then
+    return false
+  end
+  local lowered = vim.trim(input):lower()
+  if PROMPT_PLACEHOLDERS[lowered] == true then
+    return true
+  end
+  for _, pattern in ipairs(PROMPT_PLACEHOLDER_PATTERNS) do
+    if lowered:match(pattern) ~= nil then
+      return true
+    end
+  end
+  return false
 end
 
 local DISALLOWED_SPACED_PROMPT_MARKERS = {
