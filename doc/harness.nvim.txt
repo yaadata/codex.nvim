@@ -46,7 +46,7 @@ lazy.nvim ~
 >lua
     {
       url = "https://codeberg.org/yaadata/harness.nvim.git",
-      version = "2.0.0",
+      version = "2.0.1",
       lazy = false,
       opts = {},
       config = function(_, opts)
@@ -100,7 +100,7 @@ Minimal ~
 >lua
     {
       url = "https://codeberg.org/yaadata/harness.nvim.git",
-      version = "2.0.0",
+      version = "2.0.1",
       lazy = false,
       keys = {
         {
@@ -169,7 +169,7 @@ keymaps, and different window layouts:
 >lua
     {
       url = "https://codeberg.org/yaadata/harness.nvim.git",
-      version = "2.0.0",
+      version = "2.0.1",
       lazy = false,
       keys = {
         {
